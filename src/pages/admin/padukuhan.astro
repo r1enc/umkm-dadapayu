@@ -1,0 +1,127 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+---
+<AdminLayout title="Data Padukuhan" activeNav="padukuhan">
+  <div class="space-y-6">
+    <header class="page-intro-panel rounded-3xl p-5 sm:p-7"><h1 class="text-2xl font-extrabold sm:text-3xl">Kelola Data Padukuhan</h1><p class="mt-2 text-sm text-gray-600">Isi informasi yang sudah bersumber jelas. Data tidak tampil ke publik sebelum diverifikasi dan diterbitkan.</p></header>
+    <div class="flex flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-4 sm:flex-row sm:items-end sm:justify-between">
+      <div class="w-full sm:max-w-md"><label class="text-sm font-bold text-village-900" for="district-select">Padukuhan</label><div class="relative mt-1"><select id="district-select" class="min-h-11 w-full appearance-none rounded-xl border border-village-200 bg-village-50 px-3 pr-10 text-sm font-semibold text-village-950 focus:border-village-600 focus:outline-none focus:ring-2 focus:ring-village-200"></select><svg class="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-village-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="m6 9 6 6 6-6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg></div></div>
+      <button id="initialize" class="min-h-11 rounded-xl border border-village-700 px-4 text-sm font-bold text-village-800 hover:bg-village-50">Siapkan identitas 20 padukuhan</button>
+    </div>
+    <div id="notice" class="hidden rounded-xl p-4 text-sm" role="status"></div>
+    <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_19rem]">
+      <section class="rounded-2xl border border-gray-200 bg-white p-5 sm:p-7">
+        <div class="flex flex-wrap items-center justify-between gap-3"><div><h2 id="form-title" class="text-xl font-bold">Profil Padukuhan</h2><p id="form-help" class="mt-1 text-xs text-gray-500"></p></div><button id="remove-section" class="hidden text-sm font-semibold text-red-700 underline">Hapus bagian ini</button></div>
+        <form id="section-form" class="mt-5 space-y-4"></form>
+        <div class="mt-5 flex flex-wrap gap-2"><button id="save" class="min-h-11 rounded-xl bg-village-800 px-5 font-bold text-white hover:bg-village-900">Simpan sebagai draft</button><button id="preview" class="min-h-11 rounded-xl border border-gray-300 px-4 font-semibold">Pratinjau</button></div>
+      </section>
+      <aside class="space-y-4 rounded-2xl border border-gray-200 bg-white p-5">
+        <h2 class="font-bold">Status pengelolaan</h2><p id="workflow-status" class="rounded-xl bg-gray-100 p-3 text-sm">Memuat…</p>
+        <label class="block text-xs font-bold">Sumber data<input id="source" maxlength="500" placeholder="Contoh: Rekap administrasi Kalurahan" class="mt-1 min-h-10 w-full rounded-lg border border-gray-300 px-3 font-normal" /></label>
+        <label class="block text-xs font-bold">Tahun atau periode<input id="period" maxlength="80" placeholder="Contoh: Januari 2026" class="mt-1 min-h-10 w-full rounded-lg border border-gray-300 px-3 font-normal" /></label>
+        <p class="text-xs leading-5 text-gray-500">Status: belum diisi → draft → menunggu verifikasi → terverifikasi → dipublikasikan. Sumber dan periode wajib sebelum verifikasi.</p>
+        <button id="submit-review" class="w-full rounded-xl border border-blue-300 px-4 py-2.5 text-sm font-bold text-blue-800">Kirim untuk verifikasi</button>
+        <button id="verify" class="w-full rounded-xl border border-amber-400 px-4 py-2.5 text-sm font-bold text-amber-900">Tandai sudah diverifikasi</button>
+        <button id="publish" class="w-full rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white">Publikasikan data</button>
+        <button id="unpublish" class="hidden w-full rounded-xl border border-red-300 px-4 py-2.5 text-sm font-bold text-red-700">Tarik dari publik</button>
+        <p class="text-xs leading-5 text-gray-500">Perubahan draft tidak mengubah salinan yang sedang ditayangkan sampai Anda memublikasikan kembali.</p>
+      </aside>
+    </div>
+    <dialog id="preview-dialog" class="w-[min(42rem,calc(100%-2rem))] rounded-2xl p-0 shadow-2xl"><div class="p-5"><div class="flex justify-between"><h2 class="font-bold">Pratinjau bagian</h2><button id="close-preview" class="text-2xl" aria-label="Tutup">×</button></div><pre id="preview-content" class="mt-4 max-h-[70vh] overflow-auto whitespace-pre-wrap rounded-xl bg-gray-50 p-4 text-xs"></pre></div></dialog>
+  </div>
+  <script>
+    type Item = { nama?: string; judul?: string; deskripsi?: string; jumlah?: number | null; tanggal?: string; foto?: string; fotoPublicId?: string; lokasi?: string };
+    type RecordItem = { id: string; name: string; content: Record<string, any>; workflow: Record<string, any>; updatedAt?: string; hasPublished?: boolean; publishedAt?: string };
+    const sections = [
+      ['profil','Profil Padukuhan'], ['statistik','Statistik Kependudukan'], ['pendidikan','Pendidikan'], ['mataPencaharian','Mata Pencaharian'], ['potensi','Potensi Padukuhan'], ['fasilitas','Fasilitas Umum'], ['kegiatan','Kegiatan Masyarakat'],
+    ];
+    const labels: Record<string, string> = { deskripsi:'Deskripsi singkat', gambaran:'Gambaran umum wilayah', ketuaDukuh:'Nama ketua dukuh (bila disetujui untuk publikasi)', foto:'Foto utama', penduduk:'Jumlah penduduk', kepalaKeluarga:'Jumlah kepala keluarga', lakiLaki:'Penduduk laki-laki', perempuan:'Penduduk perempuan', kelompokUsia:'Kelompok usia (opsional)', periode:'Tahun/periode data', sumber:'Sumber data', tanggalPembaruan:'Tanggal pembaruan', nama:'Nama informasi', judul:'Judul kegiatan', deskripsiItem:'Keterangan', jumlah:'Jumlah (opsional)', tanggal:'Tanggal kegiatan (opsional)', lokasi:'Tautan lokasi (opsional)' };
+    const select = document.querySelector<HTMLSelectElement>('#district-select')!;
+    const form = document.querySelector<HTMLFormElement>('#section-form')!;
+    const notice = document.querySelector<HTMLDivElement>('#notice')!;
+    const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+    let records: RecordItem[] = [];
+    let selectedSection = 'profil';
+    let current: RecordItem | undefined;
+    let rows: Item[] = [];
+    const esc = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
+    function toast(message: string, good = false) { notice.textContent = message; notice.className = `rounded-xl p-4 text-sm ${good ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-800'}`; }
+    async function call(url: string, method = 'GET', data?: unknown) { const response = await fetch(url, { method, headers: data ? {'Content-Type':'application/json'} : {}, body: data ? JSON.stringify(data) : undefined }); const result = await response.json().catch(() => ({})); if (!response.ok) throw new Error(result.error || 'Permintaan gagal.'); return result; }
+    async function reload() {
+      const result = await call('/api/admin/padukuhan'); records = result.padukuhan || [];
+      const previous = current?.id;
+      select.innerHTML = records.map(item => `<option value="${esc(item.id)}">${esc(item.name)} · ${esc(item.workflow.status || 'belum diisi')}</option>`).join('');
+      current = records.find(item => item.id === previous) || records.find(item => item.id === 'ngalangombo') || records[0];
+      if (current) select.value = current.id;
+      render();
+    }
+    function field(key: string, value: unknown, multiline = false, type = 'text') {
+      const input = multiline ? `<textarea data-field="${key}" rows="3" class="mt-1 w-full rounded-lg border border-gray-300 p-3" maxlength="${key==='gambaran'?2000:1200}">${esc(value)}</textarea>` : `<input data-field="${key}" type="${type}" value="${esc(value)}" ${type==='number'?'min="0" step="1"':''} class="mt-1 min-h-11 w-full rounded-lg border border-gray-300 px-3" />`;
+      if (key === 'foto') { const photo=value && typeof value==='object' ? value as any : {url:value}; return `<label class="block text-sm font-semibold">Foto (URL atau unggah foto, maks. 5 MB)<input data-field="fotoUrl" type="url" value="${esc(photo.url || '')}" class="mt-1 min-h-11 w-full rounded-lg border border-gray-300 px-3" /><input data-upload type="file" accept="image/jpeg,image/png,image/webp" class="mt-2 block w-full text-xs" /><input data-field="fotoPublicId" type="hidden" value="${esc(photo.publicId || '')}" /><button type="button" data-delete-photo class="mt-2 text-xs font-bold text-red-700 underline" ${photo.publicId?'':'hidden'}>Hapus foto dari Cloudinary</button></label>`; }
+      return `<label class="block text-sm font-semibold">${esc(labels[key] || key)}${input}</label>`;
+    }
+    function render() {
+      if (!current) return;
+      byId<HTMLHeadingElement>('form-title').textContent = sections.find(([key]) => key === selectedSection)![1];
+      byId<HTMLParagraphElement>('form-help').textContent = selectedSection === 'statistik' ? 'Isikan hanya angka yang memiliki sumber dan periode. Bagian kosong tetap kosong.' : 'Setiap bagian disimpan sendiri dan belum terlihat publik.';
+      const value = current.content?.[selectedSection] || {};
+      const listSection = ['pendidikan','mataPencaharian','potensi','fasilitas','kegiatan'].includes(selectedSection);
+      rows = Array.isArray(value.items) ? structuredClone(value.items) : [];
+      if (selectedSection === 'profil') form.innerHTML = field('deskripsi',value.deskripsi,true)+field('gambaran',value.gambaran,true)+field('ketuaDukuh',value.ketuaDukuh)+field('foto',{url:value.foto,publicId:value.fotoPublicId});
+      else if (selectedSection === 'statistik') form.innerHTML = `<div class="grid gap-4 sm:grid-cols-2">${field('penduduk',value.penduduk,false,'number')}${field('kepalaKeluarga',value.kepalaKeluarga,false,'number')}${field('lakiLaki',value.lakiLaki,false,'number')}${field('perempuan',value.perempuan,false,'number')}</div>${field('kelompokUsia',value.kelompokUsia,true)}${field('tanggalPembaruan',value.tanggalPembaruan,false,'date')}`;
+      else if (listSection) drawRows();
+      byId<HTMLButtonElement>('remove-section').classList.toggle('hidden', !current.content?.[selectedSection]);
+      byId<HTMLInputElement>('source').value = current.workflow?.source || value.sumber || '';
+      byId<HTMLInputElement>('period').value = current.workflow?.period || value.periode || '';
+      const status = current.workflow?.status || 'belum-diisi';
+      byId<HTMLParagraphElement>('workflow-status').textContent = `${statusLabel(status)}${current.hasPublished && status !== 'published' ? ' · versi sebelumnya masih tayang' : ''}${current.updatedAt ? ` · diperbarui ${new Date(current.updatedAt).toLocaleDateString('id-ID')}` : ''}`;
+      byId<HTMLButtonElement>('unpublish').classList.toggle('hidden', !current.hasPublished);
+    }
+    function drawRows() {
+      form.innerHTML = rows.map((row, index) => `<fieldset class="rounded-xl border border-gray-200 p-4"><div class="mb-3 flex justify-between"><strong class="text-sm">${selectedSection === 'kegiatan' ? 'Kegiatan' : 'Informasi'} ${index+1}</strong><button type="button" data-remove-row="${index}" class="text-sm font-bold text-red-700">Hapus</button></div>${field(selectedSection === 'kegiatan'?'judul':'nama',selectedSection==='kegiatan'?row.judul:row.nama)}${field('deskripsiItem',row.deskripsi,true)}${selectedSection === 'kegiatan'?field('tanggal',row.tanggal):field('jumlah',row.jumlah,false,'number')}${field('foto',{url:row.foto,publicId:row.fotoPublicId})}${['fasilitas'].includes(selectedSection)?field('lokasi',row.lokasi):''}</fieldset>`).join('')+`<button id="add-row" type="button" class="min-h-10 rounded-lg border border-dashed border-village-700 px-4 text-sm font-semibold text-village-800">+ Tambah baris</button>`;
+      form.querySelectorAll<HTMLButtonElement>('[data-remove-row]').forEach(button => button.onclick = () => { rows.splice(Number(button.dataset.removeRow),1); drawRows(); });
+      form.querySelector<HTMLButtonElement>('#add-row')!.onclick = () => { rows.push(selectedSection==='kegiatan'?{judul:'',deskripsi:'',tanggal:'',foto:''}:{nama:'',deskripsi:'',jumlah:null,foto:'',lokasi:''}); drawRows(); };
+      form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('[data-field]').forEach(input => input.oninput = () => { const row = rows[Number(input.closest('fieldset')?.querySelector('[data-remove-row]')?.getAttribute('data-remove-row'))]; if (input.dataset.field === 'fotoUrl') { const asset= input.closest('label')?.querySelector<HTMLInputElement>('[data-field="fotoPublicId"]'); if(asset) asset.value=''; } if (!row) return; const key = input.dataset.field === 'deskripsiItem' ? 'deskripsi' : input.dataset.field === 'fotoUrl' ? 'foto' : input.dataset.field!; (row as any)[key] = input.type === 'number' ? (input.value === '' ? null : Number(input.value)) : input.value; if(input.dataset.field==='fotoUrl') row.fotoPublicId=''; });
+      form.querySelectorAll<HTMLInputElement>('[data-upload]').forEach(fileInput => fileInput.onchange = async () => {
+        const file = fileInput.files?.[0]; if (!file || !current) return;
+        if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 5*1024*1024) { toast('Pilih foto JPG, PNG, atau WebP dengan ukuran maksimal 5 MB.'); fileInput.value=''; return; }
+        const label = fileInput.closest('label')!; const urlInput = label.querySelector<HTMLInputElement>('[data-field="fotoUrl"]')!; const idInput = label.querySelector<HTMLInputElement>('[data-field="fotoPublicId"]')!;
+        fileInput.disabled=true;
+        try {
+          const folder = `padukuhan/${current.id}`; const signature = await call('/api/cloudinary/sign','POST',{folder});
+          const body = new FormData(); body.set('file',file); body.set('api_key',signature.apiKey); body.set('timestamp',String(signature.timestamp)); body.set('signature',signature.signature); body.set('folder',folder); body.set('allowed_formats',signature.allowedFormats); body.set('max_file_size',String(signature.maxFileSize));
+          const uploaded = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(signature.cloudName)}/image/upload`,{method:'POST',body}); const result=await uploaded.json(); if(!uploaded.ok) throw new Error(result.error?.message || 'Unggah foto gagal.');
+          urlInput.value=result.secure_url; idInput.value=result.public_id;
+          label.querySelector<HTMLButtonElement>('[data-delete-photo]')?.removeAttribute('hidden');
+          const rowIndex=Number(fileInput.closest('fieldset')?.querySelector('[data-remove-row]')?.getAttribute('data-remove-row')); if(Number.isInteger(rowIndex)&&rows[rowIndex]) rows[rowIndex].fotoPublicId=result.public_id;
+          toast('Foto berhasil diunggah. Simpan draft untuk menyimpan perubahan.',true);
+        } catch(error) { toast((error as Error).message); }
+        finally { fileInput.disabled=false; fileInput.value=''; }
+      });
+      form.querySelectorAll<HTMLButtonElement>('[data-delete-photo]').forEach(button => button.onclick=async()=>{const id=button.closest('label')!.querySelector<HTMLInputElement>('[data-field="fotoPublicId"]')!.value;if(!id)return;try{const result=await action('deletePhoto',{publicId:id});toast(result.orphaned?'Referensi foto dihapus; Cloudinary belum menghapus aset.':'Foto dihapus dari Cloudinary dan draft.',!result.orphaned);}catch(error){toast((error as Error).message);}});
+    }
+    function statusLabel(value: string) { return ({'belum-diisi':'Belum diisi','draft':'Draft','review':'Menunggu verifikasi','verified':'Terverifikasi','published':'Dipublikasikan'} as Record<string,string>)[value] || value; }
+    function formData() {
+      if (['pendidikan','mataPencaharian','potensi','fasilitas','kegiatan'].includes(selectedSection)) return {items: rows};
+      const result: Record<string,unknown> = {};
+      form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('[data-field]').forEach(input => { const key=input.dataset.field==='fotoUrl'?'foto':input.dataset.field!; result[key] = input.type==='number' ? (input.value===''?null:Number(input.value)) : input.value; });
+      return result;
+    }
+    async function action(action: string, extra: Record<string,unknown> = {}) { if (!current) return; byId<HTMLParagraphElement>('workflow-status').textContent='Menyimpan perubahan…'; const result=await call('/api/admin/padukuhan','PUT',{id:current.id,action,...extra}); await reload(); return result; }
+    document.querySelectorAll<HTMLButtonElement>('[data-section]').forEach(button => button.onclick = () => { selectedSection=button.dataset.section!; render(); });
+    const sectionNav = document.createElement('nav'); sectionNav.className='flex gap-2 overflow-x-auto pb-2'; sectionNav.setAttribute('aria-label','Bagian data'); sectionNav.innerHTML=sections.map(([key,label])=>`<button type="button" data-section="${key}" class="shrink-0 rounded-lg border px-3 py-2 text-xs font-bold">${label}</button>`).join('');
+    form.parentElement!.insertBefore(sectionNav,form);
+    sectionNav.querySelectorAll<HTMLButtonElement>('[data-section]').forEach(button=>button.onclick=()=>{selectedSection=button.dataset.section!;render();});
+    select.addEventListener('change',()=>{current=records.find(item=>item.id===select.value);render();});
+    byId<HTMLButtonElement>('initialize').onclick=async()=>{try{const result=await call('/api/admin/padukuhan','POST',{});toast(`${result.created} identitas dibuat; ${result.total-result.created} yang sudah ada dipertahankan.`,true);await reload();}catch(e){toast((e as Error).message);}};
+    byId<HTMLButtonElement>('save').onclick=async()=>{try{await action('save',{section:selectedSection,data:formData(),source:byId<HTMLInputElement>('source').value,period:byId<HTMLInputElement>('period').value});toast('Draft berhasil disimpan.',true);}catch(e){toast((e as Error).message);}};
+    byId<HTMLButtonElement>('remove-section').onclick=async()=>{if(confirm('Hapus bagian ini dari draft? Data yang sudah tayang tetap ada sampai ditarik atau diterbitkan ulang.'))try{await action('remove',{section:selectedSection});toast('Bagian draft dihapus.',true);}catch(e){toast((e as Error).message);}};
+    byId<HTMLButtonElement>('submit-review').onclick=async()=>{try{await action('submit');toast('Data masuk status menunggu verifikasi.',true);}catch(e){toast((e as Error).message);}};
+    byId<HTMLButtonElement>('verify').onclick=async()=>{try{await action('verify');toast('Data ditandai terverifikasi.',true);}catch(e){toast((e as Error).message);}};
+    byId<HTMLButtonElement>('publish').onclick=async()=>{if(!confirm('Terbitkan data terverifikasi untuk dilihat publik?'))return;try{const result=await action('publish');toast(result.orphanedAssets?.length?`Data terbit, tetapi ${result.orphanedAssets.length} foto lama perlu dihapus dari Cloudinary.`:'Data berhasil dipublikasikan.',true);}catch(e){toast((e as Error).message);}};
+    byId<HTMLButtonElement>('unpublish').onclick=async()=>{if(!confirm('Tarik data padukuhan dari halaman publik?'))return;try{await action('unpublish');toast('Data sudah ditarik dari publik.',true);}catch(e){toast((e as Error).message);}};
+    byId<HTMLButtonElement>('preview').onclick=()=>{byId<HTMLPreElement>('preview-content').textContent=JSON.stringify({padukuhan:current?.name,bagian:sections.find(([key])=>key===selectedSection)?.[1],data:formData()},null,2);byId<HTMLDialogElement>('preview-dialog').showModal();};
+    byId<HTMLButtonElement>('close-preview').onclick=()=>byId<HTMLDialogElement>('preview-dialog').close();
+    try{await reload();}catch(e){toast((e as Error).message);}
+  </script>
+</AdminLayout>

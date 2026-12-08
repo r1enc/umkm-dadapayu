@@ -52,6 +52,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
         { status: 400, headers: { 'Content-Type': 'application/json' } }
       );
     }
+    if (publicId.startsWith('padukuhan/') && !/^padukuhan\/[a-z0-9-]{1,80}\/[a-zA-Z0-9_-]{1,160}$/.test(publicId)) {
+      return Response.json({ error: 'Foto padukuhan tidak memiliki ID aset yang valid.' }, { status: 400 });
+    }
 
     const timestamp = Math.round(new Date().getTime() / 1000);
     const toSign = `public_id=${publicId}&timestamp=${timestamp}${apiSecret}`;

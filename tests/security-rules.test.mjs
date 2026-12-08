@@ -5,7 +5,7 @@ import {
   assertFails,
   assertSucceeds,
 } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, updateDoc, deleteDoc } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc } from 'firebase/firestore';
 
 const PROJECT_ID = 'demo-umkm-dadapayu-test';
 
@@ -90,6 +90,18 @@ describe('Firestore Security Rules Test Suite - Katalog UMKM Dadapayu', () => {
           whatsapp: '6281234567891',
           createdAt: new Date().toISOString(),
         });
+
+        await setDoc(doc(db, 'padukuhan', 'ngalangombo'), {
+          id: 'ngalangombo', name: 'Ngalangombo', sortOrder: 10, availability: 'unavailable',
+        });
+        await setDoc(doc(db, 'padukuhan_data', 'ngalangombo'), {
+          id: 'ngalangombo', content: { profil: { deskripsi: 'Draft privat' } },
+          workflow: { status: 'draft', verified: false }, updatedAt: new Date().toISOString(),
+        });
+        await setDoc(doc(db, 'padukuhan_public', 'ngalangombo'), {
+          id: 'ngalangombo', name: 'Ngalangombo', content: { profil: { deskripsi: 'Informasi publik' } },
+          status: 'published', source: 'Kalurahan', period: '2026', updatedAt: new Date().toISOString(), verifiedAt: new Date().toISOString(),
+        });
       });
     }
   });
@@ -143,6 +155,19 @@ describe('Firestore Security Rules Test Suite - Katalog UMKM Dadapayu', () => {
       const publicDb = testEnv.unauthenticatedContext().firestore();
       await assertFails(getDoc(doc(publicDb, 'admins', 'admin_123')));
     });
+
+    test('Dapat melihat identitas wilayah dan data terbit, tetapi tidak dapat membaca draft', async () => {
+      const publicDb = testEnv.unauthenticatedContext().firestore();
+      await assertSucceeds(getDocs(collection(publicDb, 'padukuhan')));
+      await assertSucceeds(getDoc(doc(publicDb, 'padukuhan_public', 'ngalangombo')));
+      await assertFails(getDoc(doc(publicDb, 'padukuhan_data', 'ngalangombo')));
+    });
+
+    test('DITOLAK saat mencoba mengubah identitas atau data padukuhan', async () => {
+      const publicDb = testEnv.unauthenticatedContext().firestore();
+      await assertFails(setDoc(doc(publicDb, 'padukuhan_data', 'ngalangombo'), { id: 'ngalangombo', content: {}, workflow: {}, updatedAt: new Date().toISOString() }));
+      await assertFails(deleteDoc(doc(publicDb, 'padukuhan_public', 'ngalangombo')));
+    });
   });
 
   // ========================================================
@@ -168,6 +193,12 @@ describe('Firestore Security Rules Test Suite - Katalog UMKM Dadapayu', () => {
       await assertFails(getDoc(doc(regularUserDb, 'admins', 'admin_123')));
     });
 
+    test('DITOLAK saat pengguna biasa membaca draft atau mengubah informasi padukuhan', async () => {
+      const regularDb = testEnv.authenticatedContext('user_regular_456').firestore();
+      await assertFails(getDoc(doc(regularDb, 'padukuhan_data', 'ngalangombo')));
+      await assertFails(setDoc(doc(regularDb, 'padukuhan_public', 'ngalangombo'), { id: 'ngalangombo', name: 'Ngalangombo', content: {}, status: 'published', source: '', period: '', updatedAt: '', verifiedAt: '' }));
+    });
+
     test('DITOLAK saat mengubah kategori atau menghapus UMKM', async () => {
       const regularUserDb = testEnv.authenticatedContext('user_regular_456').firestore();
       await assertFails(setDoc(doc(regularUserDb, 'categories', 'new_cat'), {
@@ -190,6 +221,23 @@ describe('Firestore Security Rules Test Suite - Katalog UMKM Dadapayu', () => {
     test('Dapat membaca kategori nonaktif', async () => {
       const adminDb = testEnv.authenticatedContext('admin_123').firestore();
       await assertSucceeds(getDoc(doc(adminDb, 'categories', 'cat_inactive')));
+    });
+
+    test('Admin terverifikasi dapat membaca draft dan menyimpan draft yang valid', async () => {
+      const adminDb = testEnv.authenticatedContext('admin_123').firestore();
+      await assertSucceeds(getDoc(doc(adminDb, 'padukuhan_data', 'ngalangombo')));
+      await assertSucceeds(updateDoc(doc(adminDb, 'padukuhan_data', 'ngalangombo'), {
+        content: { profil: { deskripsi: 'Perubahan draft' } },
+        workflow: { status: 'draft', verified: false }, updatedAt: new Date().toISOString(),
+      }));
+    });
+
+    test('Admin terverifikasi dapat menerbitkan salinan tervalidasi', async () => {
+      const adminDb = testEnv.authenticatedContext('admin_123').firestore();
+      await assertSucceeds(setDoc(doc(adminDb, 'padukuhan_public', 'mojo'), {
+        id: 'mojo', name: 'Mojo', content: { profil: { deskripsi: 'Profil publik' } },
+        status: 'published', source: 'Kalurahan', period: '2026', updatedAt: new Date().toISOString(), verifiedAt: new Date().toISOString(),
+      }));
     });
 
     test('Dapat membuat kategori dengan data valid', async () => {

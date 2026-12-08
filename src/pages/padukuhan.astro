@@ -1,0 +1,131 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+<Layout title="Data Padukuhan Dadapayu" description="Informasi terverifikasi padukuhan di Kalurahan Dadapayu.">
+  <section class="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14">
+    <header class="mb-8 rounded-3xl bg-village-900 p-6 text-white sm:p-9">
+      <p class="text-xs font-bold uppercase tracking-[.18em] text-village-200">Kalurahan Dadapayu · Semanu · Gunungkidul</p>
+      <h1 class="mt-2 text-3xl font-extrabold sm:text-4xl">Data Padukuhan Dadapayu</h1>
+      <p class="mt-3 max-w-2xl text-sm leading-6 text-village-100">Pilih padukuhan untuk melihat profil dan informasi yang sudah diperiksa serta dipublikasikan. Setiap informasi ditambahkan bertahap oleh pengelola.</p>
+    </header>
+    <div class="rounded-[1.35rem] border border-village-200 border-b-4 border-b-primary-500 bg-white p-5 shadow-md sm:rounded-[1.5rem] sm:p-7">
+      <label for="padukuhan-trigger" class="block text-xs font-bold uppercase tracking-wider text-village-800">Pilih padukuhan</label>
+      <div id="padukuhan-picker" class="relative mt-2 w-full sm:max-w-xl">
+        <button id="padukuhan-trigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="padukuhan-options" class="flex min-h-12 w-full items-center justify-between rounded-xl border border-village-300 bg-village-50 px-4 py-3 text-left text-base font-semibold text-village-950 shadow-sm transition hover:border-village-500 focus:outline-none focus:ring-2 focus:ring-village-300">
+          <span id="padukuhan-selected">Memuat padukuhan…</span>
+          <svg class="ml-3 h-5 w-5 shrink-0 text-village-700 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="m6 9 6 6 6-6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </button>
+        <div id="padukuhan-options" role="listbox" aria-label="Daftar padukuhan" hidden class="absolute left-0 right-0 top-full z-30 mt-2 max-h-64 overflow-y-auto overscroll-contain rounded-xl border border-village-700 bg-village-900 p-1.5 text-white shadow-xl [scrollbar-color:#c8e879_#193b2d]">
+          <p class="px-3 py-2 text-sm text-village-100">Memuat daftar…</p>
+        </div>
+      </div>
+      <div id="padukuhan-content" class="mt-7" aria-live="polite"><p class="text-sm text-gray-500">Memuat informasi…</p></div>
+    </div>
+  </section>
+  <script>
+    const picker = document.querySelector<HTMLDivElement>('#padukuhan-picker')!;
+    const trigger = document.querySelector<HTMLButtonElement>('#padukuhan-trigger')!;
+    const selectedLabel = document.querySelector<HTMLSpanElement>('#padukuhan-selected')!;
+    const options = document.querySelector<HTMLDivElement>('#padukuhan-options')!;
+    const target = document.querySelector<HTMLDivElement>('#padukuhan-content')!;
+    const validId = /^[a-z0-9-]+$/;
+    const escape = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]!);
+    const requested = new URL(location.href).searchParams.get('padukuhan');
+    let records: any[] = [];
+    let selectedId = '';
+    function closePicker() {
+      options.hidden = true;
+      trigger.setAttribute('aria-expanded', 'false');
+      trigger.querySelector('svg')?.classList.remove('rotate-180');
+    }
+    function renderOptions() {
+      options.innerHTML = records.map((item: any) => `<button type="button" role="option" aria-selected="${item.id === selectedId}" data-padukuhan-id="${escape(item.id)}" class="flex min-h-11 w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-sm font-medium transition hover:bg-village-800 focus:bg-village-800 focus:outline-none ${item.id === selectedId ? 'bg-village-800 text-primary-200' : 'text-village-50'}"><span>${escape(item.name)}</span>${item.id === selectedId ? '<span aria-hidden="true" class="ml-3 text-primary-300">✓</span>' : ''}</button>`).join('');
+    }
+    function choose(id: string) {
+      if (!validId.test(id)) return;
+      const selected = records.find((item) => item.id === id);
+      if (!selected) return;
+      selectedId = selected.id;
+      selectedLabel.textContent = selected.name;
+      renderOptions();
+      show(selected);
+      history.replaceState(null, '', `${location.pathname}?padukuhan=${encodeURIComponent(selected.id)}`);
+      closePicker();
+      trigger.focus();
+    }
+    function show(record: any) {
+      if (!record || record.status !== 'published') {
+        target.innerHTML = '<div class="rounded-xl bg-amber-50 p-5 text-sm text-amber-900"><strong>Data belum tersedia</strong><p class="mt-1">Informasi padukuhan ini belum dipublikasikan.</p></div>';
+        return;
+      }
+      const content = record.content || {};
+      const profile = content.profil || {};
+      let html = '';
+      if (profile.foto) html += `<img src="${escape(profile.foto)}" alt="Foto ${escape(record.name)}" class="mb-5 max-h-80 w-full rounded-2xl object-cover" loading="lazy">`;
+      if (profile.deskripsi || profile.gambaran || profile.ketuaDukuh) html += `<section class="mb-6"><h2 class="text-xl font-bold">Profil Padukuhan</h2>${profile.deskripsi ? `<p class="mt-2 leading-7 text-gray-700">${escape(profile.deskripsi)}</p>` : ''}${profile.gambaran ? `<p class="mt-2 leading-7 text-gray-700">${escape(profile.gambaran)}</p>` : ''}${profile.ketuaDukuh ? `<p class="mt-3 text-sm text-gray-600">Ketua dukuh: ${escape(profile.ketuaDukuh)}</p>` : ''}</section>`;
+      const stats = content.statistik || {};
+      const statsList = [['Jumlah penduduk', stats.penduduk], ['Kepala keluarga', stats.kepalaKeluarga], ['Laki-laki', stats.lakiLaki], ['Perempuan', stats.perempuan]].filter(([, value]) => value !== null && value !== undefined && value !== '');
+      if (statsList.length) html += `<section class="mb-6"><h2 class="text-xl font-bold">Statistik Kependudukan</h2><div class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">${statsList.map(([label, value]) => `<div class="rounded-xl bg-village-50 p-4"><p class="text-xs text-gray-600">${label}</p><p class="mt-1 text-2xl font-extrabold text-village-900">${escape(value)}</p></div>`).join('')}</div>${stats.periode ? `<p class="mt-3 text-xs text-gray-600">Periode: ${escape(stats.periode)}${stats.sumber ? ` · Sumber: ${escape(stats.sumber)}` : ''}</p>` : ''}</section>`;
+      const sections: [string, string][] = [['pendidikan','Pendidikan'],['mataPencaharian','Mata Pencaharian'],['potensi','Potensi Padukuhan'],['fasilitas','Fasilitas Umum'],['kegiatan','Kegiatan Masyarakat']];
+      for (const [key, title] of sections) {
+        const items = content[key]?.items;
+        if (!Array.isArray(items) || !items.length) continue;
+        html += `<section class="mb-6"><h2 class="text-xl font-bold">${title}</h2><ul class="mt-3 grid gap-3 sm:grid-cols-2">${items.map((item: any) => `<li class="rounded-xl border border-gray-200 p-4">${item.foto ? `<img src="${escape(item.foto)}" alt="${escape(item.nama || item.judul || title)}" class="mb-3 max-h-48 w-full rounded-lg object-cover" loading="lazy">` : ''}<h3 class="font-bold">${escape(item.nama || item.judul)}</h3>${item.deskripsi ? `<p class="mt-1 text-sm leading-6 text-gray-700">${escape(item.deskripsi)}</p>` : ''}${item.jumlah !== null && item.jumlah !== undefined ? `<p class="mt-2 text-sm">Jumlah: ${escape(item.jumlah)}</p>` : ''}${item.tanggal ? `<p class="mt-2 text-xs text-gray-500">${escape(item.tanggal)}</p>` : ''}${item.lokasi ? `<a class="mt-2 inline-block text-sm font-semibold text-village-800 underline" href="${escape(item.lokasi)}" target="_blank" rel="noopener">Lihat lokasi</a>` : ''}</li>`).join('')}</ul></section>`;
+      }
+      if (!html) html = '<div class="rounded-xl bg-amber-50 p-5 text-sm text-amber-900"><strong>Data belum tersedia</strong><p class="mt-1">Belum ada informasi yang dipublikasikan.</p></div>';
+      else html += `<p class="border-t border-gray-200 pt-4 text-xs text-gray-500">Sumber: ${escape(record.source || 'Kalurahan Dadapayu')}${record.period ? ` · Periode data: ${escape(record.period)}` : ''}${record.verifiedAt ? ` · Diperiksa ${new Date(record.verifiedAt).toLocaleDateString('id-ID')}` : ''}</p>`;
+      target.innerHTML = html;
+    }
+    async function load(id?: string) {
+      try {
+        const response = await fetch(id ? `/api/padukuhan?id=${encodeURIComponent(id)}` : '/api/padukuhan');
+        const data = await response.json();
+        if (!response.ok && !data.padukuhan?.length) throw new Error('Data padukuhan belum dapat dimuat.');
+        if (id) show(data.padukuhan?.[0]);
+        else {
+          records = data.padukuhan || [];
+          selectedId = records.some((item: any) => item.id === requested) ? requested! : (records.some((item: any) => item.id === 'ngalangombo') ? 'ngalangombo' : records[0]?.id || 'ngalangombo');
+          const selected = records.find((item: any) => item.id === selectedId);
+          selectedLabel.textContent = selected?.name || 'Pilih padukuhan';
+          renderOptions();
+          show(selected);
+          if (validId.test(selectedId)) history.replaceState(null, '', `${location.pathname}?padukuhan=${encodeURIComponent(selectedId)}`);
+        }
+      } catch (error) {
+        target.innerHTML = `<p class="rounded-xl bg-red-50 p-4 text-sm text-red-800">${escape((error as Error).message)}</p>`;
+      }
+    }
+    trigger.addEventListener('click', () => {
+      const opening = options.hidden;
+      options.hidden = !opening;
+      trigger.setAttribute('aria-expanded', String(opening));
+      trigger.querySelector('svg')?.classList.toggle('rotate-180', opening);
+      if (opening) options.querySelector<HTMLButtonElement>('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
+    });
+    options.addEventListener('click', (event) => {
+      const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-padukuhan-id]');
+      if (button) choose(button.dataset.padukuhanId || '');
+    });
+    document.addEventListener('click', (event) => { if (!picker.contains(event.target as Node)) closePicker(); });
+    trigger.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        options.hidden = false;
+        trigger.setAttribute('aria-expanded', 'true');
+        options.querySelector<HTMLButtonElement>('[aria-selected="true"]')?.focus();
+      }
+    });
+    options.addEventListener('keydown', (event) => {
+      const current = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-padukuhan-id]');
+      if (event.key === 'Escape') { closePicker(); trigger.focus(); return; }
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        const buttons = [...options.querySelectorAll<HTMLButtonElement>('[data-padukuhan-id]')];
+        const index = buttons.indexOf(current!);
+        buttons[(index + (event.key === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length]?.focus();
+      }
+      if (event.key === 'Enter' && current) choose(current.dataset.padukuhanId || '');
+    });
+    load();
+  </script>
+</Layout>

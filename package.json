@@ -5,6 +5,7 @@
   "private": true,
   "scripts": {
     "dev": "astro dev",
+    "dev:local": "astro dev --config astro.config.local.mjs",
     "build": "astro build",
     "build:netlify": "astro build --config astro.config.netlify.mjs",
     "preview": "astro preview",

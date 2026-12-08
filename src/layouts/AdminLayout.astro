@@ -3,7 +3,7 @@ import '../styles/global.css';
 
 interface Props {
   title: string;
-  activeNav?: 'dashboard' | 'umkm' | 'kategori';
+  activeNav?: 'dashboard' | 'umkm' | 'kategori' | 'padukuhan';
 }
 
 const { title, activeNav = 'dashboard' } = Astro.props;
@@ -123,6 +123,8 @@ Astro.response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate
             </svg>
             <span>Kategori Usaha</span>
           </a>
+
+          <a href="/admin/padukuhan" class:list={['px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition', activeNav === 'padukuhan' ? 'bg-village-700 text-white shadow-xs' : 'text-village-200 hover:bg-village-900 hover:text-white']}>Data Padukuhan</a>
         </div>
       </nav>
     </header>

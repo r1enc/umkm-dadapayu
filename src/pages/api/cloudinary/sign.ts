@@ -55,9 +55,14 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const body = await request.json().catch(() => ({}));
     const timestamp = Math.round(new Date().getTime() / 1000);
     const folder = body.folder || 'umkm-dadapayu';
+    const isPadukuhanFolder = /^padukuhan\/[a-z0-9-]{1,80}$/.test(folder);
+    const formats = 'jpg,png,webp';
+    const maxFileSize = 5242880;
 
     // Cloudinary signature string: parameter diurutkan secara alfabetis + api_secret
-    const toSign = `folder=${folder}&timestamp=${timestamp}${apiSecret}`;
+    const toSign = isPadukuhanFolder
+      ? `allowed_formats=${formats}&folder=${folder}&max_file_size=${maxFileSize}&timestamp=${timestamp}${apiSecret}`
+      : `folder=${folder}&timestamp=${timestamp}${apiSecret}`;
     const signature = await sha1(toSign);
 
     return new Response(
@@ -67,6 +72,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
         apiKey,
         cloudName,
         folder,
+        ...(isPadukuhanFolder ? { allowedFormats: formats, maxFileSize } : {}),
         verifiedAdmin: adminCheck.email,
       }),
       {
