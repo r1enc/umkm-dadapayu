@@ -72,7 +72,7 @@ export const PUT: APIRoute = async ({ request, locals }) => {
       if (!Object.keys(safe).length) return Response.json({ error: 'Isi setidaknya satu bagian sebelum menerbitkan data.' }, { status: 400 });
       let previous: any = {};
       try { previous = firestoreData(await firestoreGet(request, auth.admin, 'padukuhan_public', id)); } catch (error: any) { if (error?.status !== 404) throw error; }
-      await upsert(request, auth.admin, 'padukuhan_public', id, { id, name: PADUKUHAN.find((item) => item.id === id)!.name, content: safe, status: 'published', source: workflow.source || '', period: workflow.period || '', updatedAt: now, verifiedAt: null });
+      await upsert(request, auth.admin, 'padukuhan_public', id, { id, name: PADUKUHAN.find((item) => item.id === id)!.name, content: safe, status: 'published', source: workflow.source || '', period: workflow.period || '', updatedAt: now, verifiedAt: '' });
       const retained = collectAssetIds(safe);
       const old = collectAssetIds(previous.content || {});
       const orphanedAssets: string[] = [];

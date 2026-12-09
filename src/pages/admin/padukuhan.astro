@@ -36,6 +36,7 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
     </dialog>
   </div>
   <style>
+    #confirm-dialog[open] { position: fixed; inset: 0; margin: auto; max-height: 90vh; overflow-y: auto; }
     #confirm-dialog::backdrop { background: rgb(13 35 25 / 45%); }
   </style>
   <script>
