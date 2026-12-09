@@ -124,7 +124,13 @@ Astro.response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate
             <span>Kategori Usaha</span>
           </a>
 
-          <a href="/admin/padukuhan" class:list={['px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition', activeNav === 'padukuhan' ? 'bg-village-700 text-white shadow-xs' : 'text-village-200 hover:bg-village-900 hover:text-white']}>Data Padukuhan</a>
+          <a href="/admin/padukuhan" class:list={['px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-2 whitespace-nowrap transition', activeNav === 'padukuhan' ? 'bg-village-700 text-white shadow-xs' : 'text-village-200 hover:bg-village-900 hover:text-white']}>
+            <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 6.5 9 3l6 3 6-3v14.5L15 21l-6-3-6 3V6.5Z" />
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v15m6-12v15" />
+            </svg>
+            <span>Data Padukuhan</span>
+          </a>
         </div>
       </nav>
     </header>

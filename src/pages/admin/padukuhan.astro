@@ -4,9 +4,18 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
 <AdminLayout title="Data Padukuhan" activeNav="padukuhan">
   <div class="space-y-6">
     <header class="page-intro-panel rounded-3xl p-5 sm:p-7"><h1 class="text-2xl font-extrabold sm:text-3xl">Kelola Data Padukuhan</h1><p class="mt-2 text-sm text-gray-600">Isi informasi yang sudah bersumber jelas. Data tidak tampil ke publik sebelum diverifikasi dan diterbitkan.</p></header>
+    <section aria-labelledby="entry-guide-title" class="rounded-2xl border border-village-200 bg-white p-4 sm:p-5">
+      <h2 id="entry-guide-title" class="font-bold text-village-950">Alur pengisian</h2>
+      <ol class="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <li class="flex gap-3 rounded-xl bg-village-50 p-3"><span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-village-800 text-sm font-bold text-white">1</span><div><h3 class="text-sm font-bold">Pilih padukuhan</h3><p class="mt-1 text-xs leading-5 text-gray-600">Pilih wilayah yang datanya akan diisi. Setiap padukuhan disimpan terpisah.</p></div></li>
+        <li class="flex gap-3 rounded-xl bg-village-50 p-3"><span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-village-800 text-sm font-bold text-white">2</span><div><h3 class="text-sm font-bold">Isi bagian data</h3><p class="mt-1 text-xs leading-5 text-gray-600">Lengkapi tab yang diperlukan, lalu simpan tiap bagian sebagai draft.</p></div></li>
+        <li class="flex gap-3 rounded-xl bg-village-50 p-3"><span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-village-800 text-sm font-bold text-white">3</span><div><h3 class="text-sm font-bold">Catat sumber dan periode</h3><p class="mt-1 text-xs leading-5 text-gray-600">Cantumkan asal informasi dan kapan data berlaku sebelum mengirim verifikasi.</p></div></li>
+        <li class="flex gap-3 rounded-xl bg-village-50 p-3"><span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-village-800 text-sm font-bold text-white">4</span><div><h3 class="text-sm font-bold">Verifikasi lalu terbitkan</h3><p class="mt-1 text-xs leading-5 text-gray-600">Setelah diperiksa dan ditandai terverifikasi, publikasikan agar tampil di website.</p></div></li>
+      </ol>
+    </section>
     <div class="flex flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-4 sm:flex-row sm:items-end sm:justify-between">
-      <div class="w-full sm:max-w-md"><label class="text-sm font-bold text-village-900" for="district-select">Padukuhan</label><div class="relative mt-1"><select id="district-select" class="min-h-11 w-full appearance-none rounded-xl border border-village-200 bg-village-50 px-3 pr-10 text-sm font-semibold text-village-950 focus:border-village-600 focus:outline-none focus:ring-2 focus:ring-village-200"></select><svg class="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-village-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="m6 9 6 6 6-6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg></div></div>
-      <button id="initialize" class="min-h-11 rounded-xl border border-village-700 px-4 text-sm font-bold text-village-800 hover:bg-village-50">Siapkan identitas 20 padukuhan</button>
+      <div class="w-full sm:max-w-md"><label class="text-sm font-bold text-village-900" for="district-select">Padukuhan</label><p class="mt-1 text-xs leading-5 text-gray-500">Pilih padukuhan yang ingin dikelola.</p><div class="relative mt-1"><select id="district-select" class="min-h-11 w-full appearance-none rounded-xl border border-village-200 bg-village-50 px-3 pr-10 text-sm font-semibold text-village-950 focus:border-village-600 focus:outline-none focus:ring-2 focus:ring-village-200"></select><svg class="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-village-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="m6 9 6 6 6-6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg></div></div>
+      <div class="sm:max-w-xs"><button id="initialize" class="min-h-11 w-full rounded-xl border border-village-700 px-4 text-sm font-bold text-village-800 hover:bg-village-50">Siapkan identitas 20 padukuhan</button><p class="mt-1 text-xs leading-5 text-gray-500">Hanya menyiapkan nama dan identitas wilayah, bukan mengisi konten.</p></div>
     </div>
     <div id="notice" class="hidden rounded-xl p-4 text-sm" role="status"></div>
     <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_19rem]">
@@ -17,12 +26,12 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
       </section>
       <aside class="space-y-4 rounded-2xl border border-gray-200 bg-white p-5">
         <h2 class="font-bold">Status pengelolaan</h2><p id="workflow-status" class="rounded-xl bg-gray-100 p-3 text-sm">Memuat…</p>
-        <label class="block text-xs font-bold">Sumber data<input id="source" maxlength="500" placeholder="Contoh: Rekap administrasi Kalurahan" class="mt-1 min-h-10 w-full rounded-lg border border-gray-300 px-3 font-normal" /></label>
-        <label class="block text-xs font-bold">Tahun atau periode<input id="period" maxlength="80" placeholder="Contoh: Januari 2026" class="mt-1 min-h-10 w-full rounded-lg border border-gray-300 px-3 font-normal" /></label>
+        <label class="block text-xs font-bold">Sumber data<input id="source" maxlength="500" placeholder="Contoh: Rekap administrasi Kalurahan" class="mt-1 min-h-10 w-full rounded-lg border border-gray-300 px-3 font-normal" /><span class="mt-1 block font-normal leading-5 text-gray-500">Tulis nama dokumen, instansi, atau narasumber yang menjadi rujukan.</span></label>
+        <label class="block text-xs font-bold">Tahun atau periode<input id="period" maxlength="80" placeholder="Contoh: Januari 2026" class="mt-1 min-h-10 w-full rounded-lg border border-gray-300 px-3 font-normal" /><span class="mt-1 block font-normal leading-5 text-gray-500">Contoh: Tahun 2026 atau Januari–Maret 2026.</span></label>
         <p class="text-xs leading-5 text-gray-500">Status: belum diisi → draft → menunggu verifikasi → terverifikasi → dipublikasikan. Sumber dan periode wajib sebelum verifikasi.</p>
-        <button id="submit-review" class="w-full rounded-xl border border-blue-300 px-4 py-2.5 text-sm font-bold text-blue-800">Kirim untuk verifikasi</button>
-        <button id="verify" class="w-full rounded-xl border border-amber-400 px-4 py-2.5 text-sm font-bold text-amber-900">Tandai sudah diverifikasi</button>
-        <button id="publish" class="w-full rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white">Publikasikan data</button>
+        <div><button id="submit-review" class="w-full rounded-xl border border-blue-300 px-4 py-2.5 text-sm font-bold text-blue-800">Kirim untuk verifikasi</button><p class="mt-1 text-xs leading-5 text-gray-500">Minta pemeriksaan setelah draft dan sumbernya lengkap.</p></div>
+        <div><button id="verify" class="w-full rounded-xl border border-amber-400 px-4 py-2.5 text-sm font-bold text-amber-900">Tandai sudah diverifikasi</button><p class="mt-1 text-xs leading-5 text-gray-500">Pilih setelah isi dan sumber data diperiksa.</p></div>
+        <div><button id="publish" class="w-full rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white">Publikasikan data</button><p class="mt-1 text-xs leading-5 text-gray-500">Data terverifikasi akan ditampilkan di halaman publik.</p></div>
         <button id="unpublish" class="hidden w-full rounded-xl border border-red-300 px-4 py-2.5 text-sm font-bold text-red-700">Tarik dari publik</button>
         <p class="text-xs leading-5 text-gray-500">Perubahan draft tidak mengubah salinan yang sedang ditayangkan sampai Anda memublikasikan kembali.</p>
       </aside>
@@ -35,6 +44,15 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
     const sections = [
       ['profil','Profil Padukuhan'], ['statistik','Statistik Kependudukan'], ['pendidikan','Pendidikan'], ['mataPencaharian','Mata Pencaharian'], ['potensi','Potensi Padukuhan'], ['fasilitas','Fasilitas Umum'], ['kegiatan','Kegiatan Masyarakat'],
     ];
+    const sectionHelp: Record<string, string> = {
+      profil: 'Isi ringkasan dan gambaran wilayah. Nama ketua dukuh dan foto bersifat opsional; pastikan ada persetujuan sebelum nama ditampilkan.',
+      statistik: 'Masukkan angka dari sumber yang jelas. Bagian yang tidak diketahui boleh dikosongkan; cantumkan tanggal pembaruan bila tersedia.',
+      pendidikan: 'Tambahkan satu baris untuk tiap informasi pendidikan, misalnya nama lembaga, keterangan, dan jumlah bila datanya tersedia.',
+      mataPencaharian: 'Catat jenis pekerjaan atau mata pencaharian warga berdasarkan data yang dapat dirujuk.',
+      potensi: 'Tuliskan potensi lokal seperti hasil pertanian, kerajinan, atau wisata. Tambahkan foto hanya jika relevan dan berizin.',
+      fasilitas: 'Catat fasilitas umum beserta keterangan. Tautan lokasi bersifat opsional dan harus menggunakan HTTPS.',
+      kegiatan: 'Tambahkan kegiatan masyarakat. Isi judul; tanggal, keterangan, dan foto dapat dilengkapi bila tersedia.',
+    };
     const labels: Record<string, string> = { deskripsi:'Deskripsi singkat', gambaran:'Gambaran umum wilayah', ketuaDukuh:'Nama ketua dukuh (bila disetujui untuk publikasi)', foto:'Foto utama', penduduk:'Jumlah penduduk', kepalaKeluarga:'Jumlah kepala keluarga', lakiLaki:'Penduduk laki-laki', perempuan:'Penduduk perempuan', kelompokUsia:'Kelompok usia (opsional)', periode:'Tahun/periode data', sumber:'Sumber data', tanggalPembaruan:'Tanggal pembaruan', nama:'Nama informasi', judul:'Judul kegiatan', deskripsiItem:'Keterangan', jumlah:'Jumlah (opsional)', tanggal:'Tanggal kegiatan (opsional)', lokasi:'Tautan lokasi (opsional)' };
     const select = document.querySelector<HTMLSelectElement>('#district-select')!;
     const form = document.querySelector<HTMLFormElement>('#section-form')!;
@@ -63,7 +81,7 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
     function render() {
       if (!current) return;
       byId<HTMLHeadingElement>('form-title').textContent = sections.find(([key]) => key === selectedSection)![1];
-      byId<HTMLParagraphElement>('form-help').textContent = selectedSection === 'statistik' ? 'Isikan hanya angka yang memiliki sumber dan periode. Bagian kosong tetap kosong.' : 'Setiap bagian disimpan sendiri dan belum terlihat publik.';
+      byId<HTMLParagraphElement>('form-help').textContent = `${sectionHelp[selectedSection]} Bagian ini disimpan sendiri sebagai draft dan belum terlihat publik.`;
       const value = current.content?.[selectedSection] || {};
       const listSection = ['pendidikan','mataPencaharian','potensi','fasilitas','kegiatan'].includes(selectedSection);
       rows = Array.isArray(value.items) ? structuredClone(value.items) : [];
