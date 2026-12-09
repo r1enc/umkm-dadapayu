@@ -53,7 +53,13 @@ export function cleanSection(section: ContentSection, input: unknown): Record<st
       if (foto.startsWith('//')) throw new Error('Tautan foto tidak sah.');
       const lokasi = typeof row.lokasi === 'string' ? row.lokasi.trim() : '';
       if (lokasi && !/^https:\/\//.test(lokasi)) throw new Error('Tautan lokasi harus menggunakan HTTPS.');
-      return { nama: nama.trim(), deskripsi: typeof deskripsi === 'string' ? deskripsi.trim() : '', jumlah: row.jumlah === '' || row.jumlah == null ? null : numberFromItem(row.jumlah), foto: foto.slice(0, 600), fotoPublicId: typeof row.fotoPublicId === 'string' ? row.fotoPublicId.slice(0, 240) : '', lokasi: lokasi.slice(0, 500) };
+      let jumlah: string | number | null = null;
+      if (row.jumlah !== '' && row.jumlah != null) {
+        if (typeof row.jumlah === 'number') jumlah = numberFromItem(row.jumlah);
+        else if (typeof row.jumlah === 'string' && row.jumlah.trim().length <= 160) jumlah = row.jumlah.trim();
+        else throw new Error('Jumlah atau keterangan maksimal 160 karakter.');
+      }
+      return { nama: nama.trim(), deskripsi: typeof deskripsi === 'string' ? deskripsi.trim() : '', jumlah, foto: foto.slice(0, 600), fotoPublicId: typeof row.fotoPublicId === 'string' ? row.fotoPublicId.slice(0, 240) : '', lokasi: lokasi.slice(0, 500) };
     });
     return { items: cleaned };
   }
@@ -68,7 +74,7 @@ export function cleanSection(section: ContentSection, input: unknown): Record<st
       if (foto && !foto.startsWith('/') && !/^https:\/\/res\.cloudinary\.com\/[a-zA-Z0-9_-]+\/image\/upload\//.test(foto)) throw new Error('Foto harus berupa tautan gambar atau alamat berkas lokal.');
       if (foto.startsWith('//')) throw new Error('Tautan foto tidak sah.');
       const tanggal = typeof row.tanggal === 'string' ? row.tanggal.trim() : '';
-      if (tanggal && (!/^\d{4}-\d{2}-\d{2}$/.test(tanggal) || Number.isNaN(Date.parse(`${tanggal}T00:00:00Z`)) || new Date(`${tanggal}T00:00:00Z`).toISOString().slice(0, 10) !== tanggal)) throw new Error('Tanggal kegiatan tidak sah.');
+      if (tanggal.length > 120) throw new Error('Waktu atau jadwal kegiatan maksimal 120 karakter.');
       return { judul: row.judul.trim(), deskripsi: typeof row.deskripsi === 'string' ? row.deskripsi.slice(0, 1200) : '', tanggal, foto: foto.slice(0, 600), fotoPublicId: typeof row.fotoPublicId === 'string' ? row.fotoPublicId.slice(0, 240) : '' };
     }) };
   }

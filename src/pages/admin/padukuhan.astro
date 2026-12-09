@@ -40,7 +40,7 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
     #confirm-dialog::backdrop { background: rgb(13 35 25 / 45%); }
   </style>
   <script>
-    type Item = { nama?: string; judul?: string; deskripsi?: string; jumlah?: number | null; tanggal?: string; foto?: string; fotoPublicId?: string; lokasi?: string };
+    type Item = { nama?: string; judul?: string; deskripsi?: string; jumlah?: string | number | null; tanggal?: string; foto?: string; fotoPublicId?: string; lokasi?: string };
     type RecordItem = { id: string; name: string; content: Record<string, any>; workflow: Record<string, any>; updatedAt?: string; hasPublished?: boolean; publishedAt?: string };
     const sections = [
       ['profil','Profil Padukuhan'], ['statistik','Statistik Kependudukan'], ['potensi','Potensi Padukuhan'], ['kegiatan','Kegiatan Masyarakat'],
@@ -49,9 +49,9 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
       profil: 'Isi ringkasan dan gambaran wilayah. Nama ketua dukuh bersifat opsional; pastikan ada persetujuan sebelum nama ditampilkan.',
       statistik: 'Masukkan angka dari sumber yang jelas. Bagian yang tidak diketahui boleh dikosongkan; cantumkan tanggal pembaruan bila tersedia.',
       potensi: 'Tuliskan potensi lokal seperti hasil pertanian, kerajinan, atau wisata.',
-      kegiatan: 'Tambahkan kegiatan masyarakat. Isi judul; tanggal dan keterangan dapat dilengkapi bila tersedia.',
+      kegiatan: 'Tambahkan kegiatan masyarakat. Isi nama kegiatan dan jadwalnya; keterangan dapat dilengkapi bila tersedia.',
     };
-    const labels: Record<string, string> = { deskripsi:'Deskripsi singkat', gambaran:'Gambaran umum wilayah', ketuaDukuh:'Nama ketua dukuh (bila disetujui untuk publikasi)', penduduk:'Jumlah penduduk', kepalaKeluarga:'Jumlah kepala keluarga', lakiLaki:'Penduduk laki-laki', perempuan:'Penduduk perempuan', kelompokUsia:'Kelompok usia (opsional)', periode:'Tahun/periode data', tanggalPembaruan:'Tanggal pembaruan', nama:'Nama informasi', judul:'Judul kegiatan', deskripsiItem:'Keterangan', jumlah:'Jumlah (opsional)', tanggal:'Tanggal kegiatan (opsional)', lokasi:'Tautan lokasi (opsional)' };
+    const labels: Record<string, string> = { deskripsi:'Deskripsi singkat', gambaran:'Gambaran umum wilayah', ketuaDukuh:'Nama ketua dukuh (bila disetujui untuk publikasi)', penduduk:'Jumlah penduduk', kepalaKeluarga:'Jumlah kepala keluarga', lakiLaki:'Penduduk laki-laki', perempuan:'Penduduk perempuan', kelompokUsia:'Kelompok usia (opsional)', periode:'Tahun/periode data', tanggalPembaruan:'Tanggal pembaruan', nama:'Nama informasi', judul:'Nama kegiatan', deskripsiItem:'Keterangan', jumlah:'Jumlah atau keterangan (opsional)', tanggal:'Waktu atau jadwal kegiatan (opsional)', lokasi:'Tautan lokasi (opsional)' };
     const select = document.querySelector<HTMLSelectElement>('#district-select')!;
     const form = document.querySelector<HTMLFormElement>('#section-form')!;
     const notice = document.querySelector<HTMLDivElement>('#notice')!;
@@ -102,7 +102,8 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
       const input = multiline ? `<textarea data-field="${key}" rows="3" class="mt-1 w-full rounded-lg border border-gray-300 p-3" maxlength="${key==='gambaran'?2000:1200}">${esc(value)}</textarea>` : `<input data-field="${key}" type="${type}" value="${esc(value)}" ${type==='number'?'min="0" step="1"':''} class="mt-1 min-h-11 w-full rounded-lg border border-gray-300 px-3" />`;
       const displayValue = type === 'date' ? displayDate(value) : esc(value);
       const dateOptions = type === 'date' ? 'type="text" inputmode="numeric" placeholder="TT-BB-TTTT" pattern="[0-9]{2}-[0-9]{2}-[0-9]{4}"' : `type="${type}"`;
-      return `<label class="block text-sm font-semibold">${esc(labels[key] || key)}${multiline ? input : `<input data-field="${key}" ${dateOptions} value="${displayValue}" ${type==='number'?'min="0" step="1"':''} class="mt-1 min-h-11 w-full rounded-lg border border-gray-300 px-3" />`}${type === 'date' ? '<span class="mt-1 block text-xs font-normal text-gray-500">Gunakan urutan hari-bulan-tahun, misalnya 09-12-2026.</span>' : ''}</label>`;
+      const placeholder = key === 'jumlah' ? 'Contoh: 10 petani atau 10 peternak sapi' : key === 'tanggal' ? 'Contoh: Setiap Minggu pagi' : '';
+      return `<label class="block text-sm font-semibold">${esc(labels[key] || key)}${multiline ? input : `<input data-field="${key}" ${dateOptions} value="${displayValue}" ${placeholder ? `placeholder="${placeholder}"` : ''} ${type==='number'?'min="0" step="1"':''} class="mt-1 min-h-11 w-full rounded-lg border border-gray-300 px-3" />`}${type === 'date' ? '<span class="mt-1 block text-xs font-normal text-gray-500">Gunakan urutan hari-bulan-tahun, misalnya 09-12-2026.</span>' : ''}</label>`;
     }
     function render() {
       if (!current) return;
@@ -121,7 +122,7 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
       byId<HTMLButtonElement>('unpublish').classList.toggle('hidden', !current.hasPublished);
     }
     function drawRows() {
-      form.innerHTML = rows.map((row, index) => `<fieldset class="rounded-xl border border-gray-200 p-4"><div class="mb-3 flex justify-between"><strong class="text-sm">${selectedSection === 'kegiatan' ? 'Kegiatan' : 'Informasi'} ${index+1}</strong><button type="button" data-remove-row="${index}" class="text-sm font-bold text-red-700">Hapus</button></div>${field(selectedSection === 'kegiatan'?'judul':'nama',selectedSection==='kegiatan'?row.judul:row.nama)}${field('deskripsiItem',row.deskripsi,true)}${selectedSection === 'kegiatan'?field('tanggal',row.tanggal):field('jumlah',row.jumlah,false,'number')}</fieldset>`).join('')+`<button id="add-row" type="button" class="min-h-10 rounded-lg border border-dashed border-village-700 px-4 text-sm font-semibold text-village-800">+ Tambah baris</button>`;
+      form.innerHTML = rows.map((row, index) => `<fieldset class="rounded-xl border border-gray-200 p-4"><div class="mb-3 flex justify-between"><strong class="text-sm">${selectedSection === 'kegiatan' ? 'Kegiatan' : 'Informasi'} ${index+1}</strong><button type="button" data-remove-row="${index}" class="text-sm font-bold text-red-700">Hapus</button></div>${field(selectedSection === 'kegiatan'?'judul':'nama',selectedSection==='kegiatan'?row.judul:row.nama)}${field('deskripsiItem',row.deskripsi,true)}${selectedSection === 'kegiatan'?field('tanggal',row.tanggal):field('jumlah',row.jumlah)}</fieldset>`).join('')+`<button id="add-row" type="button" class="min-h-10 rounded-lg border border-dashed border-village-700 px-4 text-sm font-semibold text-village-800">+ Tambah baris</button>`;
       form.querySelectorAll<HTMLButtonElement>('[data-remove-row]').forEach(button => button.onclick = () => { rows.splice(Number(button.dataset.removeRow),1); drawRows(); });
       form.querySelector<HTMLButtonElement>('#add-row')!.onclick = () => { rows.push(selectedSection === 'kegiatan' ? {judul:'',deskripsi:'',tanggal:''} : {nama:'',deskripsi:'',jumlah:null,lokasi:''}); drawRows(); };
       form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('[data-field]').forEach(input => input.oninput = () => { const row = rows[Number(input.closest('fieldset')?.querySelector('[data-remove-row]')?.getAttribute('data-remove-row'))]; if (!row) return; const key = input.dataset.field === 'deskripsiItem' ? 'deskripsi' : input.dataset.field!; (row as any)[key] = input.type === 'number' ? (input.value === '' ? null : Number(input.value)) : input.value; });
