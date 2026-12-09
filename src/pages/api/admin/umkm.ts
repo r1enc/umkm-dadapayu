@@ -14,7 +14,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
   const auth = await authorize(request, locals); if (!auth.ok) return auth.response;
   try {
     const body = await request.json();
-    const { name, slug, categoryId, shortDescription, description, coverImage, gallery, address, mapsUrl, whatsapp, openingHours, products, status } = body;
+    const { name, slug, categoryId, shortDescription, coverImage, gallery, address, mapsUrl, whatsapp, openingHours, products, status } = body;
     if (typeof name !== 'string' || !name.trim() || name.length > 150) return Response.json({ error: 'Nama usaha wajib diisi (maksimal 150 karakter).' }, { status: 400 });
     if (typeof slug !== 'string' || !slug.trim() || slug.length > 150) return Response.json({ error: 'Slug URL wajib diisi.' }, { status: 400 });
     if (typeof categoryId !== 'string' || !categoryId) return Response.json({ error: 'Kategori usaha wajib dipilih.' }, { status: 400 });
@@ -23,7 +23,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const now = new Date().toISOString();
     const chosenStatus: UMKMStatus = ['draft', 'published', 'hidden'].includes(status) ? status : 'draft';
     const data: Record<string, unknown> = {
-      name: name.trim(), slug: slug.trim().toLowerCase(), categoryId, shortDescription: shortDescription || '', description: description || '',
+      name: name.trim(), slug: slug.trim().toLowerCase(), categoryId, shortDescription: shortDescription || '',
       coverImage: coverImage || { publicId: '', url: '/images/placeholder-umkm.jpg' }, gallery: Array.isArray(gallery) ? gallery : [],
       address: address.trim(), mapsUrl: mapsUrl || '', whatsapp: whatsapp.replace(/\D/g, ''), products: Array.isArray(products) ? products : [],
       status: chosenStatus, createdAt: now, updatedAt: now,

@@ -177,14 +177,6 @@ const jsonLd = {
             )}
           </div>
 
-          <!-- Deskripsi Lengkap Usaha -->
-          <div class="profile-story order-2 space-y-4 border-l-4 border-village-600 py-1 pl-5 sm:pl-7">
-            <h2 class="section-heading text-2xl font-bold text-village-900 sm:text-3xl">Tentang Usaha Ini</h2>
-            <div class="prose max-w-none text-sm sm:text-base text-gray-600 leading-relaxed space-y-3">
-              <p>{umkm.description}</p>
-            </div>
-          </div>
-
           <!-- Daftar Produk & Menu (Hanya muncul jika ada produk) -->
           {umkm.products.length > 0 && (
             <div class="profile-products order-3 space-y-5 sm:space-y-6 sm:border-t-2 sm:border-village-800 sm:pt-7">

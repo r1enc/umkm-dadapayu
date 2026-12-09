@@ -141,16 +141,6 @@ if (!umkmData) {
             />
           </div>
 
-          <div class="sm:col-span-2">
-            <label for="description" class="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1">
-              Cerita & Penjelasan Lengkap Usaha
-            </label>
-            <textarea
-              id="description"
-              rows="4"
-              class="w-full rounded-xl border border-gray-300 p-3 text-sm focus:outline-none focus:border-village-600 shadow-2xs"
-            >{umkmData.description}</textarea>
-          </div>
         </div>
       </section>
 
@@ -608,7 +598,6 @@ if (!umkmData) {
             slug: slugInput.value.trim(),
             categoryId: (document.getElementById('categoryId') as HTMLSelectElement).value,
             shortDescription: (document.getElementById('shortDescription') as HTMLInputElement).value.trim(),
-            description: (document.getElementById('description') as HTMLTextAreaElement).value.trim(),
             coverImage: {
               publicId: coverPublicIdHidden.value,
               url: coverUrlHidden.value,
