@@ -29,7 +29,9 @@ export const GET: APIRoute = async ({ request }) => {
         status: data?.status === 'published' && CONTENT_SECTIONS.some((section) => hasContent(content[section])) ? 'published' : 'unavailable',
         verifiedAt: data?.verifiedAt || '', content: data?.status === 'published' ? content : {} };
     });
-    return Response.json({ padukuhan }, { headers: { 'Cache-Control': 'public, max-age=60, s-maxage=300' } });
+    // Status publikasi berubah langsung dari panel admin. Hindari cache edge
+    // yang bisa tetap menampilkan status "belum tersedia" setelah diterbitkan.
+    return Response.json({ padukuhan }, { headers: { 'Cache-Control': 'no-store, max-age=0' } });
   } catch (error) {
     return Response.json({ error: error instanceof Error ? error.message : 'Data belum dapat dimuat.', padukuhan: PADUKUHAN.map((item) => ({ ...item, status: 'unavailable', content: {} })) }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
   }

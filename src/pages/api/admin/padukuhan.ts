@@ -105,8 +105,9 @@ export const PUT: APIRoute = async ({ request, locals }) => {
 };
 
 async function upsert(request: Request, admin: any, collection: string, id: string, data: Record<string, unknown>) {
-  try { await firestoreGet(request, admin, collection, id); await firestoreUpdate(request, admin, collection, id, data); }
-  catch (error: any) { if (error?.status !== 404) throw error; await firestoreCreate(request, admin, collection, data, id); }
+  // Firestore PATCH dapat membuat atau memperbarui dokumen. Hindari GET lebih
+  // dulu karena dokumen publik yang sudah ditarik memang tidak lagi tersedia.
+  await firestoreUpdate(request, admin, collection, id, data);
 }
 function hasContent(value: any): boolean {
   if (!value || typeof value !== 'object') return false;
