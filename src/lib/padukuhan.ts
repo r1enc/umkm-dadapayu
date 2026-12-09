@@ -10,7 +10,7 @@ export const PADUKUHAN = [
   ['sempon-wetan', 'Sempon Wetan'], ['sendang', 'Sendang'],
 ].map(([id, name], index) => ({ id, name, sortOrder: index + 1 }));
 
-export const CONTENT_SECTIONS = ['profil', 'statistik', 'potensi', 'kegiatan'] as const;
+export const CONTENT_SECTIONS = ['profil', 'statistik', 'potensi', 'kegiatan', 'organisasi'] as const;
 export type ContentSection = typeof CONTENT_SECTIONS[number];
 
 export function cleanSection(section: ContentSection, input: unknown): Record<string, unknown> {
@@ -78,7 +78,25 @@ export function cleanSection(section: ContentSection, input: unknown): Record<st
       return { judul: row.judul.trim(), deskripsi: typeof row.deskripsi === 'string' ? row.deskripsi.slice(0, 1200) : '', tanggal, foto: foto.slice(0, 600), fotoPublicId: typeof row.fotoPublicId === 'string' ? row.fotoPublicId.slice(0, 240) : '' };
     }) };
   }
+  if (section === 'organisasi') {
+    const items = data.items ?? [];
+    if (!Array.isArray(items) || items.length > 100) throw new Error('Daftar organisasi tidak valid (maksimal 100).');
+    return { items: items.map((item) => {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) throw new Error('Format organisasi tidak valid.');
+      const row = item as Record<string, unknown>;
+      for (const key of Object.keys(row)) if (!['nama', 'jenis', 'kegiatanUtama'].includes(key)) throw new Error('Ada kolom yang tidak dikenal.');
+      const nama = row.nama;
+      if (typeof nama !== 'string' || !nama.trim() || nama.length > 160) throw new Error('Nama organisasi wajib diisi (maksimal 160 karakter).');
+      return { nama: nama.trim(), jenis: textValue(row.jenis, 'Jenis organisasi', 100), kegiatanUtama: textValue(row.kegiatanUtama, 'Kegiatan utama', 1200) };
+    }) };
+  }
   throw new Error('Bagian data tidak dikenal.');
+}
+
+function textValue(value: unknown, label: string, max: number) {
+  if (value === undefined || value === null || value === '') return '';
+  if (typeof value !== 'string' || value.length > max) throw new Error(`${label} tidak valid (maksimal ${max} karakter).`);
+  return value.trim();
 }
 
 function numberFromItem(value: unknown) {

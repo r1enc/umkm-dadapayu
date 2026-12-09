@@ -34,18 +34,19 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
   </div>
   <script>
     import { adminConfirm } from '../../lib/adminDialog';
-    type Item = { nama?: string; judul?: string; deskripsi?: string; jumlah?: string | number | null; tanggal?: string; foto?: string; fotoPublicId?: string; lokasi?: string };
+    type Item = { nama?: string; judul?: string; jenis?: string; kegiatanUtama?: string; deskripsi?: string; jumlah?: string | number | null; tanggal?: string; foto?: string; fotoPublicId?: string; lokasi?: string };
     type RecordItem = { id: string; name: string; content: Record<string, any>; workflow: Record<string, any>; updatedAt?: string; hasPublished?: boolean; publishedAt?: string };
     const sections = [
-      ['profil','Profil Padukuhan'], ['statistik','Statistik Kependudukan'], ['potensi','Potensi Padukuhan'], ['kegiatan','Kegiatan Masyarakat'],
+      ['profil','Profil Padukuhan'], ['statistik','Statistik Kependudukan'], ['potensi','Potensi Padukuhan'], ['kegiatan','Kegiatan Masyarakat'], ['organisasi','Organisasi dan Kelompok'],
     ];
     const sectionHelp: Record<string, string> = {
       profil: 'Isi ringkasan dan gambaran wilayah. Nama ketua dukuh bersifat opsional; pastikan ada persetujuan sebelum nama ditampilkan.',
       statistik: 'Masukkan angka dari sumber yang jelas. Bagian yang tidak diketahui boleh dikosongkan; cantumkan tanggal pembaruan bila tersedia.',
       potensi: 'Tuliskan potensi lokal seperti hasil pertanian, kerajinan, atau wisata.',
       kegiatan: 'Tambahkan kegiatan masyarakat. Isi nama kegiatan dan jadwalnya; keterangan dapat dilengkapi bila tersedia.',
+      organisasi: 'Tambahkan kelompok yang aktif di padukuhan, seperti Gapoktan atau Karang Taruna. Nama wajib diisi; bidang dan kegiatan utama dapat dilengkapi bila diketahui.',
     };
-    const labels: Record<string, string> = { deskripsi:'Deskripsi singkat', gambaran:'Gambaran umum wilayah', ketuaDukuh:'Nama ketua dukuh (bila disetujui untuk publikasi)', penduduk:'Jumlah penduduk', kepalaKeluarga:'Jumlah kepala keluarga', lakiLaki:'Penduduk laki-laki', perempuan:'Penduduk perempuan', kelompokUsia:'Kelompok usia (opsional)', periode:'Tahun/periode data', tanggalPembaruan:'Tanggal pembaruan', nama:'Nama informasi', judul:'Nama kegiatan', deskripsiItem:'Keterangan', jumlah:'Jumlah atau keterangan (opsional)', tanggal:'Waktu atau jadwal kegiatan (opsional)', lokasi:'Tautan lokasi (opsional)' };
+    const labels: Record<string, string> = { deskripsi:'Deskripsi singkat', gambaran:'Gambaran umum wilayah', ketuaDukuh:'Nama ketua dukuh (bila disetujui untuk publikasi)', penduduk:'Jumlah penduduk', kepalaKeluarga:'Jumlah kepala keluarga', lakiLaki:'Penduduk laki-laki', perempuan:'Penduduk perempuan', kelompokUsia:'Kelompok usia (opsional)', periode:'Tahun/periode data', tanggalPembaruan:'Tanggal pembaruan', nama:'Nama informasi', judul:'Nama kegiatan', jenis:'Jenis atau bidang (opsional)', kegiatanUtama:'Kegiatan utama (opsional)', deskripsiItem:'Keterangan', jumlah:'Jumlah atau keterangan (opsional)', tanggal:'Waktu atau jadwal kegiatan (opsional)', lokasi:'Tautan lokasi (opsional)' };
     const select = document.querySelector<HTMLSelectElement>('#district-select')!;
     const form = document.querySelector<HTMLFormElement>('#section-form')!;
     const notice = document.querySelector<HTMLDivElement>('#notice')!;
@@ -103,7 +104,7 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
       byId<HTMLHeadingElement>('form-title').textContent = sections.find(([key]) => key === selectedSection)![1];
       byId<HTMLParagraphElement>('form-help').textContent = `${sectionHelp[selectedSection]} Bagian ini disimpan sebagai konsep dan belum terlihat publik.`;
       const value = current.content?.[selectedSection] || {};
-      const listSection = ['potensi','kegiatan'].includes(selectedSection);
+      const listSection = ['potensi','kegiatan','organisasi'].includes(selectedSection);
       rows = Array.isArray(value.items) ? structuredClone(value.items) : [];
       if (selectedSection === 'profil') form.innerHTML = field('deskripsi',value.deskripsi,true)+field('gambaran',value.gambaran,true)+field('ketuaDukuh',value.ketuaDukuh);
       else if (selectedSection === 'statistik') form.innerHTML = `<div class="grid gap-4 sm:grid-cols-2">${field('penduduk',value.penduduk,false,'number')}${field('kepalaKeluarga',value.kepalaKeluarga,false,'number')}${field('lakiLaki',value.lakiLaki,false,'number')}${field('perempuan',value.perempuan,false,'number')}</div>${field('kelompokUsia',value.kelompokUsia,true)}${field('tanggalPembaruan',value.tanggalPembaruan,false,'date')}`;
@@ -115,14 +116,22 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
       byId<HTMLButtonElement>('unpublish').classList.toggle('hidden', !current.hasPublished);
     }
     function drawRows() {
-      form.innerHTML = rows.map((row, index) => `<fieldset class="rounded-xl border border-gray-200 p-4"><div class="mb-3 flex justify-between"><strong class="text-sm">${selectedSection === 'kegiatan' ? 'Kegiatan' : 'Informasi'} ${index+1}</strong><button type="button" data-remove-row="${index}" class="text-sm font-bold text-red-700">Hapus</button></div>${field(selectedSection === 'kegiatan'?'judul':'nama',selectedSection==='kegiatan'?row.judul:row.nama)}${field('deskripsiItem',row.deskripsi,true)}${selectedSection === 'kegiatan'?field('tanggal',row.tanggal):field('jumlah',row.jumlah)}</fieldset>`).join('')+`<button id="add-row" type="button" class="min-h-10 rounded-lg border border-dashed border-village-700 px-4 text-sm font-semibold text-village-800">+ Tambah baris</button>`;
+      form.innerHTML = rows.map((row, index) => {
+        const heading = selectedSection === 'kegiatan' ? 'Kegiatan' : selectedSection === 'organisasi' ? 'Organisasi' : 'Informasi';
+        const details = selectedSection === 'kegiatan'
+          ? `${field('judul',row.judul)}${field('deskripsiItem',row.deskripsi,true)}${field('tanggal',row.tanggal)}`
+          : selectedSection === 'organisasi'
+            ? `${field('nama',row.nama)}${field('jenis',row.jenis)}${field('kegiatanUtama',row.kegiatanUtama,true)}`
+            : `${field('nama',row.nama)}${field('deskripsiItem',row.deskripsi,true)}${field('jumlah',row.jumlah)}`;
+        return `<fieldset class="rounded-xl border border-gray-200 p-4"><div class="mb-3 flex justify-between"><strong class="text-sm">${heading} ${index+1}</strong><button type="button" data-remove-row="${index}" class="text-sm font-bold text-red-700">Hapus</button></div>${details}</fieldset>`;
+      }).join('')+`<button id="add-row" type="button" class="min-h-10 rounded-lg border border-dashed border-village-700 px-4 text-sm font-semibold text-village-800">+ Tambah baris</button>`;
       form.querySelectorAll<HTMLButtonElement>('[data-remove-row]').forEach(button => button.onclick = () => { rows.splice(Number(button.dataset.removeRow),1); drawRows(); });
-      form.querySelector<HTMLButtonElement>('#add-row')!.onclick = () => { rows.push(selectedSection === 'kegiatan' ? {judul:'',deskripsi:'',tanggal:''} : {nama:'',deskripsi:'',jumlah:null,lokasi:''}); drawRows(); };
+      form.querySelector<HTMLButtonElement>('#add-row')!.onclick = () => { rows.push(selectedSection === 'kegiatan' ? {judul:'',deskripsi:'',tanggal:''} : selectedSection === 'organisasi' ? {nama:'',jenis:'',kegiatanUtama:''} : {nama:'',deskripsi:'',jumlah:null,lokasi:''}); drawRows(); };
       form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('[data-field]').forEach(input => input.oninput = () => { const row = rows[Number(input.closest('fieldset')?.querySelector('[data-remove-row]')?.getAttribute('data-remove-row'))]; if (!row) return; const key = input.dataset.field === 'deskripsiItem' ? 'deskripsi' : input.dataset.field!; (row as any)[key] = input.type === 'number' ? (input.value === '' ? null : Number(input.value)) : input.value; });
     }
     function statusLabel(value: string) { return ({'belum-diisi':'Belum diisi','draft':'Konsep','review':'Menunggu pemeriksaan','verified':'Terverifikasi','published':'Diterbitkan'} as Record<string,string>)[value] || value; }
     function formData() {
-      if (['potensi','kegiatan'].includes(selectedSection)) return {items: rows};
+      if (['potensi','kegiatan','organisasi'].includes(selectedSection)) return {items: rows};
       const result: Record<string,unknown> = {};
       form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('[data-field]').forEach(input => { const key=input.dataset.field!; result[key] = key==='tanggalPembaruan' ? storedDate(input.value) : input.type==='number' ? (input.value===''?null:Number(input.value)) : input.value; });
       if (selectedSection === 'profil') {
