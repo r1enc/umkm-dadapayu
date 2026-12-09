@@ -53,7 +53,7 @@ export const PUT: APIRoute = async ({ request, locals }) => {
       if (!CONTENT_SECTIONS.includes(body.section)) return Response.json({ error: 'Bagian data tidak dikenal.' }, { status: 400 });
       const cleaned = cleanSection(body.section, body.data);
       content = { ...content, [body.section]: cleaned };
-      workflow = { ...workflow, status: 'draft', verified: false, source: String(body.source || '').slice(0, 500), period: String(body.period || '').slice(0, 80), updatedBy: auth.admin.email, updatedAt: now };
+      workflow = { ...workflow, status: 'draft', verified: false, source: workflow.source || '', period: body.period === undefined ? workflow.period || '' : String(body.period || '').slice(0, 80), updatedBy: auth.admin.email, updatedAt: now };
     } else if (body.action === 'remove') {
       if (!CONTENT_SECTIONS.includes(body.section)) return Response.json({ error: 'Bagian data tidak dikenal.' }, { status: 400 });
       content = { ...content, [body.section]: null };
@@ -68,12 +68,11 @@ export const PUT: APIRoute = async ({ request, locals }) => {
       if (!String(workflow.period || '').trim()) return Response.json({ error: 'Isi tahun/periode data sebelum verifikasi.' }, { status: 400 });
       workflow = { ...workflow, status: 'verified', verified: true, verifiedBy: auth.admin.email, verifiedAt: now, updatedBy: auth.admin.email, updatedAt: now };
     } else if (body.action === 'publish') {
-      if (workflow.status !== 'verified' || !workflow.verified) return Response.json({ error: 'Tandai data terverifikasi sebelum publikasi.' }, { status: 400 });
       const safe = Object.fromEntries(Object.entries(content).filter(([key, value]) => CONTENT_SECTIONS.includes(key as any) && hasContent(value)));
-      if (!Object.keys(safe).length) return Response.json({ error: 'Isi setidaknya satu bagian sebelum publikasi.' }, { status: 400 });
+      if (!Object.keys(safe).length) return Response.json({ error: 'Isi setidaknya satu bagian sebelum menerbitkan data.' }, { status: 400 });
       let previous: any = {};
       try { previous = firestoreData(await firestoreGet(request, auth.admin, 'padukuhan_public', id)); } catch (error: any) { if (error?.status !== 404) throw error; }
-      await upsert(request, auth.admin, 'padukuhan_public', id, { id, name: PADUKUHAN.find((item) => item.id === id)!.name, content: safe, status: 'published', source: workflow.source, period: workflow.period, updatedAt: now, verifiedAt: workflow.verifiedAt });
+      await upsert(request, auth.admin, 'padukuhan_public', id, { id, name: PADUKUHAN.find((item) => item.id === id)!.name, content: safe, status: 'published', source: workflow.source || '', period: workflow.period || '', updatedAt: now, verifiedAt: null });
       const retained = collectAssetIds(safe);
       const old = collectAssetIds(previous.content || {});
       const orphanedAssets: string[] = [];
@@ -81,7 +80,7 @@ export const PUT: APIRoute = async ({ request, locals }) => {
       for (const publicId of old) if (!retained.has(publicId)) {
         try { await deletePadukuhanAsset(publicId, id, env); } catch { orphanedAssets.push(publicId); }
       }
-      workflow = { ...workflow, status: 'published', publishedAt: now, updatedAt: now };
+      workflow = { ...workflow, status: 'published', verified: false, verifiedAt: null, publishedAt: now, updatedBy: auth.admin.email, updatedAt: now };
       await upsert(request, auth.admin, 'padukuhan_data', id, { id, content, workflow, updatedAt: now });
       return Response.json({ success: true, workflow, orphanedAssets });
     } else if (body.action === 'deletePhoto') {
