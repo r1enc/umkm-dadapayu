@@ -31,15 +31,9 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
         <p class="text-xs leading-5 text-gray-500">Perubahan konsep tidak mengubah salinan yang sedang ditayangkan sampai Anda menerbitkannya kembali.</p>
       </aside>
     </div>
-    <dialog id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-message" class="w-[min(26rem,calc(100%-2rem))] rounded-2xl border border-village-100 p-0 text-village-950 shadow-2xl">
-      <div class="p-5 sm:p-6"><span class="inline-flex h-10 w-10 items-center justify-center rounded-full bg-village-50 text-village-800"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M12 8v4m0 4h.01M10.3 3.9 2.7 17a2 2 0 0 0 1.7 3h15.2a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg></span><h2 id="confirm-title" class="mt-3 text-lg font-bold">Konfirmasi</h2><p id="confirm-message" class="mt-2 text-sm leading-6 text-gray-600"></p><div class="mt-5 flex justify-end gap-2"><button id="confirm-cancel" type="button" class="min-h-10 rounded-lg border border-gray-300 px-4 text-sm font-semibold">Batal</button><button id="confirm-accept" type="button" class="min-h-10 rounded-lg bg-village-800 px-4 text-sm font-bold text-white">Lanjutkan</button></div></div>
-    </dialog>
   </div>
-  <style>
-    #confirm-dialog[open] { position: fixed; inset: 0; margin: auto; max-height: 90vh; overflow-y: auto; }
-    #confirm-dialog::backdrop { background: rgb(13 35 25 / 45%); }
-  </style>
   <script>
+    import { adminConfirm } from '../../lib/adminDialog';
     type Item = { nama?: string; judul?: string; deskripsi?: string; jumlah?: string | number | null; tanggal?: string; foto?: string; fotoPublicId?: string; lokasi?: string };
     type RecordItem = { id: string; name: string; content: Record<string, any>; workflow: Record<string, any>; updatedAt?: string; hasPublished?: boolean; publishedAt?: string };
     const sections = [
@@ -55,7 +49,6 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
     const select = document.querySelector<HTMLSelectElement>('#district-select')!;
     const form = document.querySelector<HTMLFormElement>('#section-form')!;
     const notice = document.querySelector<HTMLDivElement>('#notice')!;
-    const confirmDialog = document.querySelector<HTMLDialogElement>('#confirm-dialog')!;
     const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
     let records: RecordItem[] = [];
     let selectedSection = 'profil';
@@ -163,30 +156,9 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
     sectionNav.querySelectorAll<HTMLButtonElement>('[data-section]').forEach(button=>button.onclick=()=>{selectedSection=button.dataset.section!;render();});
     select.addEventListener('change',()=>{current=records.find(item=>item.id===select.value);render();});
     byId<HTMLButtonElement>('save').onclick=async()=>{try{await action('save',{section:selectedSection,data:formData(),period:byId<HTMLInputElement>('period').value});toast('Perubahan berhasil disimpan.',true);}catch(e){toast((e as Error).message);}};
-    let confirmationAction: (() => Promise<void>) | undefined;
-    function askConfirmation(title: string, message: string, confirmLabel: string, action: () => Promise<void>, danger = false) {
-      byId<HTMLHeadingElement>('confirm-title').textContent = title;
-      byId<HTMLParagraphElement>('confirm-message').textContent = message;
-      const accept = byId<HTMLButtonElement>('confirm-accept');
-      accept.textContent = confirmLabel;
-      accept.className = `min-h-10 rounded-lg px-4 text-sm font-bold text-white ${danger ? 'bg-red-700' : 'bg-village-800'}`;
-      confirmationAction = action;
-      confirmDialog.showModal();
-    }
-    byId<HTMLButtonElement>('confirm-cancel').onclick = () => confirmDialog.close();
-    confirmDialog.addEventListener('close', () => { confirmationAction = undefined; });
-    byId<HTMLButtonElement>('confirm-accept').onclick = async () => {
-      const accept = byId<HTMLButtonElement>('confirm-accept');
-      const action = confirmationAction;
-      confirmationAction = undefined;
-      confirmDialog.close();
-      accept.disabled = true;
-      try { await action?.(); } catch (error) { toast((error as Error).message); }
-      finally { accept.disabled = false; }
-    };
-    byId<HTMLButtonElement>('remove-section').onclick=()=>askConfirmation('Hapus bagian ini?','Data yang sudah tayang tetap ada sampai ditarik atau diterbitkan ulang.','Hapus bagian',async()=>{await action('remove',{section:selectedSection});toast('Bagian berhasil dihapus.',true);},true);
-    byId<HTMLButtonElement>('publish').onclick=()=>askConfirmation('Terbitkan data padukuhan?','Informasi akan ditampilkan kepada masyarakat. Anda dapat memperbaruinya lagi nanti.','Terbitkan',async()=>{await action('save',{section:selectedSection,data:formData(),period:byId<HTMLInputElement>('period').value});const result=await action('publish');toast(result.orphanedAssets?.length?`Data diterbitkan, tetapi ${result.orphanedAssets.length} berkas foto lama masih tersimpan.`:'Data berhasil diterbitkan.',true);});
-    byId<HTMLButtonElement>('unpublish').onclick=()=>askConfirmation('Tarik data dari halaman publik?','Informasi padukuhan tidak akan terlihat masyarakat sampai diterbitkan kembali.','Tarik data',async()=>{await action('unpublish');toast('Data sudah ditarik dari halaman publik.',true);},true);
+    byId<HTMLButtonElement>('remove-section').onclick=async()=>{if(!await adminConfirm({title:'Hapus bagian ini?',message:'Data yang sudah tayang tetap ada sampai ditarik atau diterbitkan ulang.',confirmText:'Hapus bagian',danger:true}))return;try{await action('remove',{section:selectedSection});toast('Bagian berhasil dihapus.',true);}catch(error){toast((error as Error).message);}};
+    byId<HTMLButtonElement>('publish').onclick=async()=>{if(!await adminConfirm({title:'Terbitkan data padukuhan?',message:'Informasi akan ditampilkan kepada masyarakat. Anda dapat memperbaruinya lagi nanti.',confirmText:'Terbitkan'}))return;try{await action('save',{section:selectedSection,data:formData(),period:byId<HTMLInputElement>('period').value});const result=await action('publish');toast(result.orphanedAssets?.length?`Data diterbitkan, tetapi ${result.orphanedAssets.length} berkas foto lama masih tersimpan.`:'Data berhasil diterbitkan.',true);}catch(error){toast((error as Error).message);}};
+    byId<HTMLButtonElement>('unpublish').onclick=async()=>{if(!await adminConfirm({title:'Tarik data dari halaman publik?',message:'Informasi padukuhan tidak akan terlihat masyarakat sampai diterbitkan kembali.',confirmText:'Tarik data',danger:true}))return;try{await action('unpublish');toast('Data sudah ditarik dari halaman publik.',true);}catch(error){toast((error as Error).message);}};
     try{await reload();}catch(e){toast((e as Error).message);}
   </script>
 </AdminLayout>

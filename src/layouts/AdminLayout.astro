@@ -151,9 +151,28 @@ Astro.response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate
       </div>
     </div>
 
+    <dialog id="admin-dialog" aria-labelledby="admin-dialog-title" aria-describedby="admin-dialog-message" class="w-[min(26rem,calc(100%-2rem))] rounded-2xl border border-village-100 p-0 text-village-950 shadow-2xl">
+      <div class="p-5 sm:p-6">
+        <span id="admin-dialog-icon" class="inline-flex h-10 w-10 items-center justify-center rounded-full bg-village-50 text-village-800">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M12 8v4m0 4h.01M10.3 3.9 2.7 17a2 2 0 0 0 1.7 3h15.2a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </span>
+        <h2 id="admin-dialog-title" class="mt-3 text-lg font-bold">Konfirmasi</h2>
+        <p id="admin-dialog-message" class="mt-2 text-sm leading-6 text-gray-600"></p>
+        <div class="mt-5 flex justify-end gap-2">
+          <button id="admin-dialog-cancel" type="button" class="min-h-10 rounded-lg border border-gray-300 px-4 text-sm font-semibold">Batal</button>
+          <button id="admin-dialog-confirm" type="button" class="min-h-10 rounded-lg bg-village-800 px-4 text-sm font-bold text-white">Lanjutkan</button>
+        </div>
+      </div>
+    </dialog>
+    <style>
+      #admin-dialog[open] { position: fixed; inset: 0; margin: auto; max-height: 90vh; overflow-y: auto; }
+      #admin-dialog::backdrop { background: rgb(13 35 25 / 45%); }
+    </style>
+
     <!-- Script Pengaman Autentikasi Admin Klien -->
     <script>
       import { logoutAdmin } from '../lib/firebase/client';
+      import { adminNotice } from '../lib/adminDialog';
       const logoutBtn = document.getElementById('admin-logout-btn');
 
       if (logoutBtn) {
@@ -170,7 +189,7 @@ Astro.response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate
             });
             logoutBtn.removeAttribute('disabled');
             if (label) label.textContent = 'Keluar';
-            alert('Sesi belum berhasil diakhiri. Coba tekan Keluar sekali lagi.');
+            await adminNotice({ title: 'Belum berhasil keluar', message: 'Sesi belum berhasil diakhiri. Coba tekan Keluar sekali lagi.', danger: true });
           }
         });
       }

@@ -74,9 +74,6 @@ if (!umkmData) {
       </div>
     </div>
 
-    <!-- Kotak Notifikasi / Error -->
-    <div id="form-alert" class="hidden rounded-2xl p-4 text-xs font-medium leading-relaxed"></div>
-
     <form id="edit-umkm-form" class="space-y-8" data-id={umkmData.id}>
       
       <!-- KELOMPOK 1: INFORMASI USAHA -->
@@ -387,11 +384,11 @@ if (!umkmData) {
 
   <!-- Script Penanganan Update Client -->
   <script>
+    import { adminConfirm, adminNotice } from '../../../../lib/adminDialog';
     const form = document.getElementById('edit-umkm-form') as HTMLFormElement;
     const umkmId = form?.dataset.id;
     const nameInput = document.getElementById('name') as HTMLInputElement;
     const slugInput = document.getElementById('slug') as HTMLInputElement;
-    const alertBox = document.getElementById('form-alert');
     const submitBtn = document.getElementById('btn-submit-form') as HTMLButtonElement;
     const submitText = document.getElementById('btn-submit-text');
     const submitSpinner = document.getElementById('btn-submit-spinner');
@@ -439,7 +436,7 @@ if (!umkmData) {
           coverPublicIdHidden.value = uploadData.public_id;
           if (coverPreviewImg) coverPreviewImg.src = uploadData.secure_url;
         } catch (err: any) {
-          alert(`Gagal unggah foto: ${err.message}`);
+          await adminNotice({ title: 'Foto utama gagal diunggah', message: err.message, danger: true });
         } finally {
           btnUploadCover.textContent = 'Ganti Foto Utama';
           btnUploadCover.removeAttribute('disabled');
@@ -526,7 +523,7 @@ if (!umkmData) {
           }
           renderGallery();
         } catch (err: any) {
-          alert(`Gagal unggah foto galeri: ${err.message}`);
+          await adminNotice({ title: 'Foto galeri gagal diunggah', message: err.message, danger: true });
         } finally {
           btnUploadGallery.textContent = '+ Tambah Foto ke Galeri';
           btnUploadGallery.removeAttribute('disabled');
@@ -582,7 +579,8 @@ if (!umkmData) {
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
 
-        if (alertBox) alertBox.classList.add('hidden');
+        if (!await adminConfirm({ title: 'Simpan perubahan UMKM?', message: 'Perubahan profil usaha akan disimpan dengan status yang dipilih.', confirmText: 'Simpan perubahan' })) return;
+
         if (submitBtn) submitBtn.disabled = true;
         if (submitText) submitText.textContent = 'Menyimpan Perubahan...';
         if (submitSpinner) submitSpinner.classList.remove('hidden');
@@ -633,21 +631,10 @@ if (!umkmData) {
           const result = await res.json();
           if (!res.ok) throw new Error(result.error || 'Gagal menyimpan perubahan.');
 
-          if (alertBox) {
-            alertBox.className = 'rounded-2xl p-4 text-xs font-semibold leading-relaxed bg-emerald-50 text-emerald-800 border border-emerald-200';
-            alertBox.textContent = 'Perubahan profil UMKM berhasil disimpan!';
-            alertBox.classList.remove('hidden');
-          }
-
-          setTimeout(() => {
-            window.location.href = '/admin/umkm';
-          }, 1000);
+          await adminNotice({ title: 'Perubahan UMKM berhasil disimpan', message: 'Anda akan kembali ke daftar UMKM.' });
+          window.location.href = '/admin/umkm';
         } catch (err: any) {
-          if (alertBox) {
-            alertBox.className = 'rounded-2xl p-4 text-xs font-semibold leading-relaxed bg-red-50 text-red-800 border border-red-200';
-            alertBox.textContent = `Gagal menyimpan: ${err.message}`;
-            alertBox.classList.remove('hidden');
-          }
+          await adminNotice({ title: 'Perubahan UMKM gagal disimpan', message: err.message, danger: true });
         } finally {
           if (submitBtn) submitBtn.disabled = false;
           if (submitText) submitText.textContent = 'Simpan Perubahan';
