@@ -31,7 +31,13 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
         <p class="text-xs leading-5 text-gray-500">Perubahan konsep tidak mengubah salinan yang sedang ditayangkan sampai Anda menerbitkannya kembali.</p>
       </aside>
     </div>
+    <dialog id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-message" class="w-[min(26rem,calc(100%-2rem))] rounded-2xl border border-village-100 p-0 text-village-950 shadow-2xl">
+      <div class="p-5 sm:p-6"><span class="inline-flex h-10 w-10 items-center justify-center rounded-full bg-village-50 text-village-800"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M12 8v4m0 4h.01M10.3 3.9 2.7 17a2 2 0 0 0 1.7 3h15.2a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg></span><h2 id="confirm-title" class="mt-3 text-lg font-bold">Konfirmasi</h2><p id="confirm-message" class="mt-2 text-sm leading-6 text-gray-600"></p><div class="mt-5 flex justify-end gap-2"><button id="confirm-cancel" type="button" class="min-h-10 rounded-lg border border-gray-300 px-4 text-sm font-semibold">Batal</button><button id="confirm-accept" type="button" class="min-h-10 rounded-lg bg-village-800 px-4 text-sm font-bold text-white">Lanjutkan</button></div></div>
+    </dialog>
   </div>
+  <style>
+    #confirm-dialog::backdrop { background: rgb(13 35 25 / 45%); }
+  </style>
   <script>
     type Item = { nama?: string; judul?: string; deskripsi?: string; jumlah?: number | null; tanggal?: string; foto?: string; fotoPublicId?: string; lokasi?: string };
     type RecordItem = { id: string; name: string; content: Record<string, any>; workflow: Record<string, any>; updatedAt?: string; hasPublished?: boolean; publishedAt?: string };
@@ -48,6 +54,7 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
     const select = document.querySelector<HTMLSelectElement>('#district-select')!;
     const form = document.querySelector<HTMLFormElement>('#section-form')!;
     const notice = document.querySelector<HTMLDivElement>('#notice')!;
+    const confirmDialog = document.querySelector<HTMLDialogElement>('#confirm-dialog')!;
     const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
     let records: RecordItem[] = [];
     let selectedSection = 'profil';
@@ -64,7 +71,24 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
       return iso;
     }
     function toast(message: string, good = false) { notice.textContent = message; notice.className = `rounded-xl p-4 text-sm ${good ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-800'}`; }
-    async function call(url: string, method = 'GET', data?: unknown) { const response = await fetch(url, { method, headers: data ? {'Content-Type':'application/json'} : {}, body: data ? JSON.stringify(data) : undefined }); const result = await response.json().catch(() => ({})); if (!response.ok) throw new Error(result.error || 'Permintaan gagal.'); return result; }
+    async function call(url: string, method = 'GET', data?: unknown) {
+      const controller = new AbortController();
+      const timeout = window.setTimeout(() => controller.abort(), 30000);
+      let response: Response;
+      try {
+        response = await fetch(url, { method, headers: data ? {'Content-Type':'application/json'} : {}, body: data ? JSON.stringify(data) : undefined, signal: controller.signal });
+      } catch {
+        if (controller.signal.aborted) throw new Error('Permintaan terlalu lama. Muat ulang data untuk memastikan hasilnya, lalu coba lagi.');
+        throw new Error('Tidak dapat terhubung. Periksa koneksi internet lalu coba lagi.');
+      } finally { window.clearTimeout(timeout); }
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const message = String(result.error || 'Permintaan tidak berhasil. Coba lagi.');
+        if (/missing or insufficient permissions/i.test(message)) throw new Error('Akses ke data ditolak. Periksa izin Firestore untuk akun pengelola.');
+        throw new Error(message);
+      }
+      return result;
+    }
     async function reload() {
       const result = await call('/api/admin/padukuhan'); records = result.padukuhan || [];
       const previous = current?.id;
@@ -112,16 +136,55 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
       }
       return result;
     }
-    async function action(action: string, extra: Record<string,unknown> = {}) { if (!current) return; byId<HTMLParagraphElement>('workflow-status').textContent='Menyimpan perubahan…'; const result=await call('/api/admin/padukuhan','PUT',{id:current.id,action,...extra}); await reload(); return result; }
+    async function action(actionName: string, extra: Record<string,unknown> = {}) {
+      if (!current) throw new Error('Pilih padukuhan terlebih dahulu.');
+      const status = byId<HTMLParagraphElement>('workflow-status');
+      status.textContent = actionName === 'publish' ? 'Menerbitkan data…' : 'Menyimpan perubahan…';
+      let result: any;
+      try {
+        result = await call('/api/admin/padukuhan','PUT',{id:current.id,action:actionName,...extra});
+      } catch (error) {
+        status.textContent = actionName === 'publish' ? 'Penerbitan belum berhasil.' : 'Penyimpanan belum berhasil.';
+        throw error;
+      }
+      try {
+        await reload();
+      } catch {
+        status.textContent = 'Perubahan tersimpan, tetapi status terbaru belum dapat dimuat.';
+        throw new Error('Perubahan tersimpan, tetapi status terbaru belum dapat dimuat. Muat ulang halaman.');
+      }
+      return result;
+    }
     document.querySelectorAll<HTMLButtonElement>('[data-section]').forEach(button => button.onclick = () => { selectedSection=button.dataset.section!; render(); });
     const sectionNav = document.createElement('nav'); sectionNav.className='flex gap-2 overflow-x-auto pb-2'; sectionNav.setAttribute('aria-label','Bagian data'); sectionNav.innerHTML=sections.map(([key,label])=>`<button type="button" data-section="${key}" class="shrink-0 rounded-lg border px-3 py-2 text-xs font-bold">${label}</button>`).join('');
     form.parentElement!.insertBefore(sectionNav,form);
     sectionNav.querySelectorAll<HTMLButtonElement>('[data-section]').forEach(button=>button.onclick=()=>{selectedSection=button.dataset.section!;render();});
     select.addEventListener('change',()=>{current=records.find(item=>item.id===select.value);render();});
     byId<HTMLButtonElement>('save').onclick=async()=>{try{await action('save',{section:selectedSection,data:formData(),period:byId<HTMLInputElement>('period').value});toast('Perubahan berhasil disimpan.',true);}catch(e){toast((e as Error).message);}};
-    byId<HTMLButtonElement>('remove-section').onclick=async()=>{if(confirm('Hapus bagian ini dari konsep? Data yang sudah tayang tetap ada sampai ditarik atau diterbitkan ulang.'))try{await action('remove',{section:selectedSection});toast('Bagian konsep dihapus.',true);}catch(e){toast((e as Error).message);}};
-    byId<HTMLButtonElement>('publish').onclick=async()=>{if(!confirm('Terbitkan informasi padukuhan agar dapat dilihat masyarakat?'))return;try{await action('save',{section:selectedSection,data:formData(),period:byId<HTMLInputElement>('period').value});const result=await action('publish');toast(result.orphanedAssets?.length?`Data diterbitkan, tetapi ${result.orphanedAssets.length} berkas foto lama masih tersimpan.`:'Data berhasil diterbitkan.',true);}catch(e){toast((e as Error).message);}};
-    byId<HTMLButtonElement>('unpublish').onclick=async()=>{if(!confirm('Tarik data padukuhan dari halaman publik?'))return;try{await action('unpublish');toast('Data sudah ditarik dari publik.',true);}catch(e){toast((e as Error).message);}};
+    let confirmationAction: (() => Promise<void>) | undefined;
+    function askConfirmation(title: string, message: string, confirmLabel: string, action: () => Promise<void>, danger = false) {
+      byId<HTMLHeadingElement>('confirm-title').textContent = title;
+      byId<HTMLParagraphElement>('confirm-message').textContent = message;
+      const accept = byId<HTMLButtonElement>('confirm-accept');
+      accept.textContent = confirmLabel;
+      accept.className = `min-h-10 rounded-lg px-4 text-sm font-bold text-white ${danger ? 'bg-red-700' : 'bg-village-800'}`;
+      confirmationAction = action;
+      confirmDialog.showModal();
+    }
+    byId<HTMLButtonElement>('confirm-cancel').onclick = () => confirmDialog.close();
+    confirmDialog.addEventListener('close', () => { confirmationAction = undefined; });
+    byId<HTMLButtonElement>('confirm-accept').onclick = async () => {
+      const accept = byId<HTMLButtonElement>('confirm-accept');
+      const action = confirmationAction;
+      confirmationAction = undefined;
+      confirmDialog.close();
+      accept.disabled = true;
+      try { await action?.(); } catch (error) { toast((error as Error).message); }
+      finally { accept.disabled = false; }
+    };
+    byId<HTMLButtonElement>('remove-section').onclick=()=>askConfirmation('Hapus bagian ini?','Data yang sudah tayang tetap ada sampai ditarik atau diterbitkan ulang.','Hapus bagian',async()=>{await action('remove',{section:selectedSection});toast('Bagian berhasil dihapus.',true);},true);
+    byId<HTMLButtonElement>('publish').onclick=()=>askConfirmation('Terbitkan data padukuhan?','Informasi akan ditampilkan kepada masyarakat. Anda dapat memperbaruinya lagi nanti.','Terbitkan',async()=>{await action('save',{section:selectedSection,data:formData(),period:byId<HTMLInputElement>('period').value});const result=await action('publish');toast(result.orphanedAssets?.length?`Data diterbitkan, tetapi ${result.orphanedAssets.length} berkas foto lama masih tersimpan.`:'Data berhasil diterbitkan.',true);});
+    byId<HTMLButtonElement>('unpublish').onclick=()=>askConfirmation('Tarik data dari halaman publik?','Informasi padukuhan tidak akan terlihat masyarakat sampai diterbitkan kembali.','Tarik data',async()=>{await action('unpublish');toast('Data sudah ditarik dari halaman publik.',true);},true);
     try{await reload();}catch(e){toast((e as Error).message);}
   </script>
 </AdminLayout>
