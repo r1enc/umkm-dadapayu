@@ -66,7 +66,7 @@ import Layout from '../layouts/Layout.astro';
       const stats = content.statistik || {};
       const statsList = [['Jumlah penduduk', stats.penduduk], ['Kepala keluarga', stats.kepalaKeluarga], ['Laki-laki', stats.lakiLaki], ['Perempuan', stats.perempuan]].filter(([, value]) => value !== null && value !== undefined && value !== '');
       if (statsList.length) html += `<section class="mb-6"><h2 class="text-xl font-bold">Statistik Kependudukan</h2><div class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">${statsList.map(([label, value]) => `<div class="rounded-xl bg-village-50 p-4"><p class="text-xs text-gray-600">${label}</p><p class="mt-1 text-2xl font-extrabold text-village-900">${escape(value)}</p></div>`).join('')}</div>${stats.periode ? `<p class="mt-3 text-xs text-gray-600">Periode: ${escape(stats.periode)}${stats.sumber ? ` · Sumber: ${escape(stats.sumber)}` : ''}</p>` : ''}</section>`;
-      const sections: [string, string][] = [['pendidikan','Pendidikan'],['mataPencaharian','Mata Pencaharian'],['potensi','Potensi Padukuhan'],['fasilitas','Fasilitas Umum'],['kegiatan','Kegiatan Masyarakat']];
+      const sections: [string, string][] = [['potensi','Potensi Padukuhan'],['kegiatan','Kegiatan Masyarakat']];
       for (const [key, title] of sections) {
         const items = content[key]?.items;
         if (!Array.isArray(items) || !items.length) continue;
