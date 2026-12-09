@@ -118,6 +118,23 @@
   color: #dfe8d7;
 }
 
+.section-heading {
+  position: relative;
+  display: inline-block;
+  padding-bottom: 0.4rem;
+}
+
+.section-heading::after {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 2.25rem;
+  height: 3px;
+  border-radius: 9999px;
+  background: #c8e879;
+  content: "";
+}
+
 ::selection {
   background: #d2ec8c;
   color: #122e23;
