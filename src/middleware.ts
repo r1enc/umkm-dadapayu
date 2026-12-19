@@ -9,6 +9,28 @@ type CloudflareRuntime = {
   ctx?: { waitUntil: (promise: Promise<unknown>) => void };
 };
 
+function withSecurityHeaders(response: Response): Response {
+  const headers = new Headers(response.headers);
+  headers.set('X-Content-Type-Options', 'nosniff');
+  headers.set('X-Frame-Options', 'DENY');
+  headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  headers.set('Content-Security-Policy', [
+    "default-src 'self'",
+    "base-uri 'self'",
+    "object-src 'none'",
+    "frame-ancestors 'none'",
+    "form-action 'self'",
+    "script-src 'self'",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' data: https://fonts.gstatic.com",
+    "img-src 'self' data: blob: https:",
+    "connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://api.cloudinary.com",
+    "frame-src 'self' https://*.firebaseapp.com https://*.web.app https://accounts.google.com",
+  ].join('; '));
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
+
 export const onRequest = defineMiddleware(async (context, next) => {
   if (context.url.pathname === '/admin' || context.url.pathname.startsWith('/admin/')) {
     if (context.url.pathname !== '/admin/login') {
@@ -18,7 +40,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
         const response = context.redirect('/admin/login', 302);
         response.headers.set('Cache-Control', 'no-store, private');
         response.headers.append('Set-Cookie', `${SESSION_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`);
-        return response;
+        return withSecurityHeaders(response);
       }
 
       context.locals.admin = { uid: admin.uid, email: admin.email, role: admin.role };
@@ -26,9 +48,9 @@ export const onRequest = defineMiddleware(async (context, next) => {
 
     const response = await next();
     response.headers.set('Cache-Control', 'no-store, private');
-    return response;
+    return withSecurityHeaders(response);
   }
 
   const runtime = context.locals.runtime as unknown as CloudflareRuntime | undefined;
-  return withPublicPageCache(context.request, next, runtime?.caches, runtime?.ctx);
+  return withSecurityHeaders(await withPublicPageCache(context.request, next, runtime?.caches, runtime?.ctx));
 });

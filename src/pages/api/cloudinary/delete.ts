@@ -46,14 +46,16 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
   try {
     const { publicId } = await request.json();
-    if (!publicId || typeof publicId !== 'string') {
+    if (typeof publicId !== 'string' || publicId.length > 240) {
       return new Response(
         JSON.stringify({ error: 'Parameter publicId wajib diisi.' }),
         { status: 400, headers: { 'Content-Type': 'application/json' } }
       );
     }
-    if (publicId.startsWith('padukuhan/') && !/^padukuhan\/[a-z0-9-]{1,80}\/[a-zA-Z0-9_-]{1,160}$/.test(publicId)) {
-      return Response.json({ error: 'Foto padukuhan tidak memiliki ID aset yang valid.' }, { status: 400 });
+    const allowedUmkmAsset = /^umkm-dadapayu\/[a-zA-Z0-9_-]{1,160}$/.test(publicId);
+    const allowedPadukuhanAsset = /^padukuhan\/[a-z0-9-]{1,80}\/[a-zA-Z0-9_-]{1,160}$/.test(publicId);
+    if (!allowedUmkmAsset && !allowedPadukuhanAsset) {
+      return Response.json({ error: 'Foto berada di luar folder aset situs.' }, { status: 400, headers: { 'Cache-Control': 'no-store, private' } });
     }
 
     const timestamp = Math.round(new Date().getTime() / 1000);

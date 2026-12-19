@@ -54,8 +54,11 @@ export const POST: APIRoute = async ({ request, locals }) => {
   try {
     const body = await request.json().catch(() => ({}));
     const timestamp = Math.round(new Date().getTime() / 1000);
-    const folder = body.folder || 'umkm-dadapayu';
+    const folder = typeof body.folder === 'string' ? body.folder : '';
     const isPadukuhanFolder = /^padukuhan\/[a-z0-9-]{1,80}$/.test(folder);
+    if (folder !== 'umkm-dadapayu' && !isPadukuhanFolder) {
+      return Response.json({ error: 'Folder unggahan tidak diizinkan.' }, { status: 400, headers: { 'Cache-Control': 'no-store, private' } });
+    }
     const formats = 'jpg,png,webp';
     const maxFileSize = 5242880;
 
