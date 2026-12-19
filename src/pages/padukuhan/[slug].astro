@@ -2,7 +2,7 @@
 import Layout from '../../layouts/Layout.astro';
 import Breadcrumb from '../../components/Breadcrumb.astro';
 import { fetchPublishedPadukuhanById } from '../../lib/services/padukuhanPublic';
-import { getOptimizedImageUrl } from '../../lib/cloudinary';
+import { getOptimizedImageUrl } from '../../lib/imagekit';
 
 const { slug = '' } = Astro.params;
 const padukuhan = await fetchPublishedPadukuhanById(slug).catch((error) => {

@@ -113,7 +113,7 @@ try {
           </div>
           <div>
             <h2 class="text-base font-bold text-gray-900">Foto Utama & Galeri Produk</h2>
-            <p class="text-xs text-gray-500">Foto akan dioptimalkan otomatis oleh CDN Cloudinary agar ringan di HP pengunjung.</p>
+            <p class="text-xs text-gray-500">Foto disimpan di ImageKit dan otomatis dioptimalkan agar tetap tajam serta cepat dibuka di HP.</p>
           </div>
         </div>
 
@@ -332,7 +332,7 @@ try {
 
   </div>
 
-  <!-- Script Penanganan Form, Cloudinary Upload, dan Simpan ke API -->
+  <!-- Script Penanganan Form, ImageKit Upload, dan Simpan ke API -->
   <script>
     import { adminConfirm, adminNotice } from '../../../lib/adminDialog';
     const form = document.getElementById('umkm-form') as HTMLFormElement;
@@ -354,7 +354,7 @@ try {
       });
     }
 
-    // Penanganan Unggah Foto Utama via Cloudinary
+    // Unggah foto melalui endpoint server ImageKit.
     const btnUploadCover = document.getElementById('btn-upload-cover');
     const coverFileInput = document.getElementById('cover-file-input') as HTMLInputElement;
     const coverPreviewImg = document.getElementById('cover-preview-img') as HTMLImageElement;
@@ -374,43 +374,14 @@ try {
         btnUploadCover.setAttribute('disabled', 'true');
 
         try {
-          // 1. Dapatkan signature terenkripsi dari serverless endpoint
-          const signRes = await fetch('/api/cloudinary/sign', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ folder: 'umkm-dadapayu' }),
-          });
-
-          if (!signRes.ok) {
-            const err = await signRes.json();
-            throw new Error(err.details || err.error || 'Gagal membuat tanda tangan unggah.');
-          }
-
-          const signData = await signRes.json();
-
-          // 2. Unggah langsung ke CDN Cloudinary
           const formData = new FormData();
           formData.append('file', file);
-          formData.append('api_key', signData.apiKey);
-          formData.append('timestamp', signData.timestamp.toString());
-          formData.append('signature', signData.signature);
-          formData.append('folder', signData.folder);
-
-          const uploadRes = await fetch(
-            `https://api.cloudinary.com/v1_1/${signData.cloudName}/image/upload`,
-            {
-              method: 'POST',
-              body: formData,
-            }
-          );
-
-          if (!uploadRes.ok) {
-            throw new Error('Gagal mengunggah foto ke Cloudinary.');
-          }
-
+          formData.append('folder', 'umkm-dadapayu');
+          const uploadRes = await fetch('/api/imagekit/upload', { method: 'POST', body: formData });
           const uploadData = await uploadRes.json();
-          coverUrlHidden.value = uploadData.secure_url;
-          coverPublicIdHidden.value = uploadData.public_id;
+          if (!uploadRes.ok) throw new Error(uploadData.error || 'Gagal mengunggah foto ke ImageKit.');
+          coverUrlHidden.value = uploadData.url;
+          coverPublicIdHidden.value = `imagekit:${uploadData.fileId}`;
 
           if (coverPreviewImg) {
             coverPreviewImg.src = uploadData.secure_url;
@@ -489,32 +460,17 @@ try {
         btnUploadGallery.setAttribute('disabled', 'true');
 
         try {
-          const signRes = await fetch('/api/cloudinary/sign', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ folder: 'umkm-dadapayu' }),
-          });
-          const signData = await signRes.json();
-          if (!signRes.ok) throw new Error(signData.error || signData.details || 'Unggah foto tidak tersedia pada preview ini.');
-
           for (const file of files) {
             const formData = new FormData();
             formData.append('file', file);
-            formData.append('api_key', signData.apiKey);
-            formData.append('timestamp', signData.timestamp.toString());
-            formData.append('signature', signData.signature);
-            formData.append('folder', signData.folder);
-
-            const uploadRes = await fetch(
-              `https://api.cloudinary.com/v1_1/${signData.cloudName}/image/upload`,
-              { method: 'POST', body: formData }
-            );
-
+            formData.append('folder', 'umkm-dadapayu');
+            const uploadRes = await fetch('/api/imagekit/upload', { method: 'POST', body: formData });
+            const uploadData = await uploadRes.json();
+            if (!uploadRes.ok) throw new Error(uploadData.error || 'Gagal mengunggah foto ke ImageKit.');
             if (uploadRes.ok) {
-              const uploadData = await uploadRes.json();
               galleryItems.push({
-                publicId: uploadData.public_id,
-                url: uploadData.secure_url,
+                publicId: `imagekit:${uploadData.fileId}`,
+                url: uploadData.url,
               });
             }
           }

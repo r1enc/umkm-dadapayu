@@ -3,6 +3,7 @@ import { firestoreCreate, firestoreData, firestoreDelete, firestoreErrorResponse
 import { verifyAdminSession } from '../../../lib/firebase/verifyAdmin';
 import type { UMKMStatus } from '../../../types';
 import { isNetlifyPreview } from '../../../lib/netlifyPreview';
+import { deleteImageKitFile, imageKitFileId } from '../../../lib/imagekit';
 
 async function authorize(request: Request, locals: App.Locals) {
   const admin = await verifyAdminSession(request, locals.runtime?.env as Record<string, string> | undefined);
@@ -57,31 +58,12 @@ export const DELETE: APIRoute = async ({ request, locals }) => {
     if (typeof id !== 'string' || !id) return Response.json({ error: 'ID UMKM wajib disertakan.' }, { status: 400 });
     const document = await firestoreGet(request, auth.admin, 'umkms', id);
     const data = firestoreData(document);
-    const images = [data.coverImage?.publicId, ...(Array.isArray(data.gallery) ? data.gallery.map((image: { publicId?: string }) => image?.publicId) : [])].filter((value): value is string => typeof value === 'string' && !!value);
+    const images = [data.coverImage?.publicId, ...(Array.isArray(data.gallery) ? data.gallery.map((image: { publicId?: string }) => image?.publicId) : [])].filter((value): value is string => typeof value === 'string' && !!imageKitFileId(value));
     await firestoreDelete(request, auth.admin, 'umkms', id);
-
-    if (isNetlifyPreview && images.length) {
-      return Response.json({ success: true, warning: 'Data UMKM terhapus; foto Cloudinary tetap disimpan pada preview Netlify.', orphanedAssets: images }, { status: 207, headers: { 'Cache-Control': 'no-store, private' } });
-    }
-
-    const env = locals.runtime?.env as Record<string, string> | undefined;
-    const apiSecret = env?.CLOUDINARY_API_SECRET;
-    const apiKey = env?.CLOUDINARY_API_KEY;
-    const cloudName = env?.PUBLIC_CLOUDINARY_CLOUD_NAME || import.meta.env.PUBLIC_CLOUDINARY_CLOUD_NAME || 'desa-dadapayu';
-    if (images.length && (!apiSecret || !apiKey)) return Response.json({ success: true, warning: 'Dokumen terhapus; foto tertinggal karena konfigurasi Cloudinary belum lengkap.', orphanedAssets: images }, { status: 207 });
-
+    if (isNetlifyPreview && images.length) return Response.json({ success: true, warning: 'Data terhapus; berkas ImageKit tetap disimpan pada preview Netlify.', orphanedAssets: images }, { status: 207, headers: { 'Cache-Control': 'no-store, private' } });
+    const env = locals.runtime?.env as Record<string, string | undefined> | undefined;
     const orphanedAssets: string[] = [];
-    for (const publicId of images) {
-      try {
-        const timestamp = Math.floor(Date.now() / 1000);
-        const digest = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(`public_id=${publicId}&timestamp=${timestamp}${apiSecret}`));
-        const signature = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
-        const form = new FormData(); form.set('public_id', publicId); form.set('api_key', apiKey!); form.set('timestamp', String(timestamp)); form.set('signature', signature);
-        const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/destroy`, { method: 'POST', body: form });
-        const result = await response.json() as { result?: string };
-        if (!response.ok || !['ok', 'not found'].includes(result.result || '')) orphanedAssets.push(publicId);
-      } catch { orphanedAssets.push(publicId); }
-    }
+    for (const asset of images) { const fileId = imageKitFileId(asset); if (!fileId || !await deleteImageKitFile(fileId, env?.IMAGEKIT_PRIVATE_KEY)) orphanedAssets.push(asset); }
     return Response.json({ success: true, orphanedAssets }, { status: orphanedAssets.length ? 207 : 200 });
   } catch (error) { return firestoreErrorResponse(error); }
 };

@@ -5,7 +5,7 @@ import UMKMCard from '../../components/UMKMCard.astro';
 import { formatRupiah, createWhatsAppLink } from '../../lib/catalogFormatters';
 import { fetchUMKMBySlug, fetchRelatedUMKM } from '../../lib/services/umkmService';
 import { fetchCategoryById } from '../../lib/services/categoryService';
-import { getOptimizedImageUrl } from '../../lib/cloudinary';
+import { getOptimizedImageUrl } from '../../lib/imagekit';
 
 const { slug } = Astro.params;
 
@@ -63,7 +63,7 @@ const breadcrumbItems = [
 // Pre-filled WhatsApp link utama
 const mainWhatsAppUrl = createWhatsAppLink(umkm.whatsapp, umkm.name);
 
-// Optimasi Cover Image via Cloudinary CDN
+// Optimasi gambar melalui ImageKit; foto lama tetap memakai URL tersimpan.
 const optimizedCoverUrl = getOptimizedImageUrl(umkm.coverImage.url, {
   width: 1200,
   crop: 'limit',

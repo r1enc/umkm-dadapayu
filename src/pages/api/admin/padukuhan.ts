@@ -3,6 +3,7 @@ import { firestoreCreate, firestoreData, firestoreDelete, firestoreErrorResponse
 import { verifyAdminSession } from '../../../lib/firebase/verifyAdmin';
 import { cleanSection, CONTENT_SECTIONS, PADUKUHAN } from '../../../lib/padukuhan';
 import { isNetlifyPreview } from '../../../lib/netlifyPreview';
+import { deleteImageKitFile, imageKitFileId } from '../../../lib/imagekit';
 
 async function authorize(request: Request, locals: App.Locals) {
   const admin = await verifyAdminSession(request, locals.runtime?.env as Record<string, string> | undefined);
@@ -78,21 +79,21 @@ export const PUT: APIRoute = async ({ request, locals }) => {
       const orphanedAssets: string[] = [];
       const env = locals.runtime?.env as Record<string, string> | undefined;
       for (const publicId of old) if (!retained.has(publicId)) {
-        try { await deletePadukuhanAsset(publicId, id, env); } catch { orphanedAssets.push(publicId); }
+        try { await deletePadukuhanAsset(publicId, env); } catch { orphanedAssets.push(publicId); }
       }
       workflow = { ...workflow, status: 'published', verified: false, verifiedAt: null, publishedAt: now, updatedBy: auth.admin.email, updatedAt: now };
       await upsert(request, auth.admin, 'padukuhan_data', id, { id, content, workflow, updatedAt: now });
       return Response.json({ success: true, workflow, orphanedAssets });
     } else if (body.action === 'deletePhoto') {
       const publicId = body.publicId;
-      if (typeof publicId !== 'string' || !publicId.startsWith(`padukuhan/${id}/`)) return Response.json({ error: 'Foto tidak valid.' }, { status: 400 });
+      if (typeof publicId !== 'string' || (!publicId.startsWith(`padukuhan/${id}/`) && !imageKitFileId(publicId))) return Response.json({ error: 'Foto tidak valid.' }, { status: 400 });
       let live: any = {};
       try { live = firestoreData(await firestoreGet(request, auth.admin, 'padukuhan_public', id)); } catch (error: any) { if (error?.status !== 404) throw error; }
       if (collectAssetIds(live.content || {}).has(publicId)) return Response.json({ error: 'Foto masih dipakai oleh halaman publik. Terbitkan perubahan terlebih dahulu.' }, { status: 409 });
       content = removePhotoReference(content, publicId);
       workflow = { ...workflow, status: 'draft', verified: false, updatedBy: auth.admin.email, updatedAt: now };
       await upsert(request, auth.admin, 'padukuhan_data', id, { id, content, workflow, updatedAt: now });
-      try { await deletePadukuhanAsset(publicId, id, locals.runtime?.env as Record<string, string> | undefined); return Response.json({ success: true }); }
+      try { await deletePadukuhanAsset(publicId, locals.runtime?.env as Record<string, string> | undefined); return Response.json({ success: true }); }
       catch { return Response.json({ success: true, orphaned: true }, { status: 207 }); }
     } else if (body.action === 'unpublish') {
       await firestoreDelete(request, auth.admin, 'padukuhan_public', id).catch((error: any) => { if (error?.status !== 404) throw error; });
@@ -131,17 +132,10 @@ function removePhotoReference(value: any, publicId: string): any {
   for (const [key, item] of Object.entries(result)) if (key !== 'fotoPublicId' && key !== 'foto') result[key] = removePhotoReference(item, publicId);
   return result;
 }
-async function deletePadukuhanAsset(publicId: string, id: string, env?: Record<string, string>) {
+async function deletePadukuhanAsset(publicId: string, env?: Record<string, string>) {
   if (import.meta.env.DEV || isNetlifyPreview) throw new Error('Penghapusan foto dinonaktifkan pada lingkungan lokal/preview.');
-  if (!publicId.startsWith(`padukuhan/${id}/`) || !/^padukuhan\/[a-z0-9-]+\/[a-zA-Z0-9_-]{1,160}$/.test(publicId)) throw new Error('ID foto tidak berada pada folder padukuhan yang sesuai.');
-  const apiSecret = env?.CLOUDINARY_API_SECRET; const apiKey = env?.CLOUDINARY_API_KEY;
-  const cloudName = env?.PUBLIC_CLOUDINARY_CLOUD_NAME || import.meta.env.PUBLIC_CLOUDINARY_CLOUD_NAME || 'desa-dadapayu';
-  if (!apiSecret || !apiKey) throw new Error('Kredensial Cloudinary belum tersedia.');
-  const timestamp = Math.floor(Date.now() / 1000);
-  const bytes = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(`public_id=${publicId}&timestamp=${timestamp}${apiSecret}`));
-  const signature = Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, '0')).join('');
-  const form = new FormData(); form.set('public_id', publicId); form.set('api_key', apiKey); form.set('timestamp', String(timestamp)); form.set('signature', signature);
-  const response = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/destroy`, { method: 'POST', body: form });
-  const result = await response.json() as { result?: string };
-  if (!response.ok || !['ok', 'not found'].includes(result.result || '')) throw new Error('Cloudinary belum menghapus foto lama.');
+  const fileId = imageKitFileId(publicId);
+  if (!fileId) return; // Foto lama tetap ditampilkan tanpa kredensial provider sebelumnya.
+  if (!/^[A-Za-z0-9_-]{1,160}$/.test(fileId)) throw new Error('ID foto ImageKit tidak sah.');
+  if (!await deleteImageKitFile(fileId, env?.IMAGEKIT_PRIVATE_KEY)) throw new Error('ImageKit belum menghapus foto.');
 }

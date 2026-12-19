@@ -34,7 +34,7 @@ export function cleanSection(section: ContentSection, input: unknown): Record<st
     if (value && (!/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(Date.parse(`${value}T00:00:00Z`)) || new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) !== value)) throw new Error(`Tanggal ${key} tidak sah.`);
     return value;
   };
-  const imageUrl = (key: string) => { const value = text(key, 600); if (value && !value.startsWith('/') && !/^https:\/\/res\.cloudinary\.com\/[a-zA-Z0-9_-]+\/image\/upload\//.test(value)) throw new Error('Foto harus berupa tautan gambar atau alamat berkas lokal.'); if (value.startsWith('//')) throw new Error('Tautan foto tidak sah.'); return value; };
+  const imageUrl = (key: string) => { const value = text(key, 600); if (value && !value.startsWith('/') && !/^https:\/\/(?:res\.cloudinary\.com\/[a-zA-Z0-9_-]+\/image\/upload|ik\.imagekit\.io\/[A-Za-z0-9_-]+)\//.test(value)) throw new Error('Foto harus berupa tautan gambar atau alamat berkas lokal.'); if (value.startsWith('//')) throw new Error('Tautan foto tidak sah.'); return value; };
   if (section === 'profil') return { deskripsi: text('deskripsi', 1200), gambaran: text('gambaran', 2000), ketuaDukuh: text('ketuaDukuh', 120), foto: imageUrl('foto'), fotoPublicId: text('fotoPublicId', 240) };
   if (section === 'statistik') return { penduduk: number('penduduk'), kepalaKeluarga: number('kepalaKeluarga'), lakiLaki: number('lakiLaki'), perempuan: number('perempuan'), kelompokUsia: text('kelompokUsia', 2000), periode: text('periode', 80), sumber: text('sumber', 500), tanggalPembaruan: date('tanggalPembaruan', 20) };
   if (section === 'potensi') {
@@ -49,7 +49,7 @@ export function cleanSection(section: ContentSection, input: unknown): Record<st
       if (typeof nama !== 'string' || !nama.trim() || nama.length > 160) throw new Error('Nama item harus diisi (maksimal 160 karakter).');
       if (deskripsi !== undefined && (typeof deskripsi !== 'string' || deskripsi.length > 1200)) throw new Error('Deskripsi item terlalu panjang.');
       const foto = typeof row.foto === 'string' ? row.foto.trim() : '';
-      if (foto && !foto.startsWith('/') && !/^https:\/\/res\.cloudinary\.com\/[a-zA-Z0-9_-]+\/image\/upload\//.test(foto)) throw new Error('Foto harus berupa tautan gambar atau alamat berkas lokal.');
+      if (foto && !foto.startsWith('/') && !/^https:\/\/(?:res\.cloudinary\.com\/[a-zA-Z0-9_-]+\/image\/upload|ik\.imagekit\.io\/[A-Za-z0-9_-]+)\//.test(foto)) throw new Error('Foto harus berupa tautan gambar atau alamat berkas lokal.');
       if (foto.startsWith('//')) throw new Error('Tautan foto tidak sah.');
       const lokasi = typeof row.lokasi === 'string' ? row.lokasi.trim() : '';
       if (lokasi && !/^https:\/\//.test(lokasi)) throw new Error('Tautan lokasi harus menggunakan HTTPS.');
@@ -71,7 +71,7 @@ export function cleanSection(section: ContentSection, input: unknown): Record<st
       const row = item as Record<string, unknown>;
       if (typeof row.judul !== 'string' || !row.judul.trim() || row.judul.length > 160) throw new Error('Judul kegiatan wajib diisi.');
       const foto = typeof row.foto === 'string' ? row.foto.trim() : '';
-      if (foto && !foto.startsWith('/') && !/^https:\/\/res\.cloudinary\.com\/[a-zA-Z0-9_-]+\/image\/upload\//.test(foto)) throw new Error('Foto harus berupa tautan gambar atau alamat berkas lokal.');
+      if (foto && !foto.startsWith('/') && !/^https:\/\/(?:res\.cloudinary\.com\/[a-zA-Z0-9_-]+\/image\/upload|ik\.imagekit\.io\/[A-Za-z0-9_-]+)\//.test(foto)) throw new Error('Foto harus berupa tautan gambar atau alamat berkas lokal.');
       if (foto.startsWith('//')) throw new Error('Tautan foto tidak sah.');
       const tanggal = typeof row.tanggal === 'string' ? row.tanggal.trim() : '';
       if (tanggal.length > 120) throw new Error('Waktu atau jadwal kegiatan maksimal 120 karakter.');

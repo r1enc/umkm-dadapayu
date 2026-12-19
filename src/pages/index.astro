@@ -5,7 +5,7 @@ import UMKMCard from '../components/UMKMCard.astro';
 import { fetchCategories } from '../lib/services/categoryService';
 import { fetchPublishedUMKM } from '../lib/services/umkmService';
 import { loadHomepageData } from '../lib/services/publicDataCore.mjs';
-import { getOptimizedImageUrl } from '../lib/cloudinary';
+import { getOptimizedImageUrl } from '../lib/imagekit';
 import type { Category, UMKM } from '../types';
 
 let categories: Category[] = [];
@@ -115,7 +115,7 @@ try {
         <div class="relative aspect-[4/3] overflow-hidden rounded-[1.35rem] bg-village-900 sm:aspect-[2.2/1] sm:rounded-[2rem]" data-umkm-carousel aria-roledescription="carousel" aria-label="Foto UMKM unggulan">
           {heroUMKM.map((umkm, index) => (
             <a href={`/umkm/${umkm.slug}`} class:list={['absolute inset-0 block transition-opacity duration-500', index === 0 ? 'opacity-100' : 'pointer-events-none opacity-0']} data-carousel-slide aria-label={`Lihat profil ${umkm.name}`} aria-hidden={index === 0 ? 'false' : 'true'} tabindex={index === 0 ? 0 : -1}>
-              <img src={umkm.coverImage.url.includes('res.cloudinary.com') ? getOptimizedImageUrl(umkm.coverImage.url, { width: 1200, quality: 'auto', format: 'auto', crop: 'limit' }) : umkm.coverImage.url} alt={umkm.coverImage.alt || umkm.name} class="h-full w-full object-cover" loading={index === 0 ? 'eager' : 'lazy'} decoding="async" fetchpriority={index === 0 ? 'high' : 'auto'} />
+              <img src={getOptimizedImageUrl(umkm.coverImage.url, { width: 1200 })} alt={umkm.coverImage.alt || umkm.name} class="h-full w-full object-cover" loading={index === 0 ? 'eager' : 'lazy'} decoding="async" fetchpriority={index === 0 ? 'high' : 'auto'} />
               <span class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-4 pb-4 pt-16 text-base font-bold text-white sm:px-8 sm:pb-8 sm:pt-28 sm:text-2xl">{umkm.name}</span>
             </a>
           ))}

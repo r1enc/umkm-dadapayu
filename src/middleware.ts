@@ -25,7 +25,7 @@ function withSecurityHeaders(response: Response): Response {
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' data: https://fonts.gstatic.com",
     "img-src 'self' data: blob: https:",
-    "connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://api.cloudinary.com",
+    "connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com",
     "frame-src 'self' https://*.firebaseapp.com https://*.web.app https://accounts.google.com",
   ].join('; '));
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
