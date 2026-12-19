@@ -75,7 +75,7 @@ const jsonLd = {
   '@type': 'LocalBusiness',
   name: umkm.name,
   description: umkm.shortDescription,
-  image: [umkm.coverImage.url, ...umkm.gallery.map((g) => g.url)],
+  image: [umkm.coverImage.url, ...umkm.gallery.map((g) => g.url)].map((image) => new URL(image, 'https://umkm-dadapayu.pages.dev').href),
   telephone: `+${umkm.whatsapp}`,
   address: {
     '@type': 'PostalAddress',
@@ -85,7 +85,7 @@ const jsonLd = {
     postalCode: '55893',
     addressCountry: 'ID',
   },
-  url: Astro.url.href,
+  url: new URL(Astro.url.pathname, 'https://umkm-dadapayu.pages.dev').href,
   hasMap: umkm.mapsUrl,
   ...(umkm.openingHours ? { openingHours: umkm.openingHours } : {}),
   hasOfferCatalog: {
@@ -107,7 +107,7 @@ const jsonLd = {
 
 <Layout
   title={`${umkm.name} - Profil & Produk UMKM Desa Dadapayu`}
-  description={umkm.shortDescription}
+  description={umkm.shortDescription || `Profil ${umkm.name}, usaha lokal di Kalurahan Dadapayu, Semanu, Gunungkidul.`}
   ogImage={umkm.coverImage.url}
   isDetailPage={true}
 >

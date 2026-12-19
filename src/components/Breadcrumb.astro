@@ -9,6 +9,7 @@ interface Props {
 }
 
 const { items } = Astro.props;
+const SITE_URL = 'https://umkm-dadapayu.pages.dev';
 
 // Schema.org BreadcrumbList
 const schemaData = {
@@ -18,7 +19,7 @@ const schemaData = {
     '@type': 'ListItem',
     position: index + 1,
     name: item.name,
-    ...(item.url ? { item: new URL(item.url, Astro.url).href } : {}),
+    ...(item.url ? { item: new URL(item.url, SITE_URL).href } : {}),
   })),
 };
 ---

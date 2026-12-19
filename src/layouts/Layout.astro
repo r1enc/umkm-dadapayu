@@ -10,16 +10,46 @@ interface Props {
   ogImage?: string;
   canonicalUrl?: string;
   isDetailPage?: boolean;
+  noindex?: boolean;
 }
 
+const SITE_URL = 'https://umkm-dadapayu.pages.dev';
 const {
   title = 'Katalog Digital UMKM Desa Dadapayu, Semanu, Gunungkidul',
   description = 'Temukan beragam produk unggulan, kuliner khas, dan kerajinan tangan dari UMKM lokal Kalurahan Dadapayu, Semanu, Gunungkidul.',
-  ogImage = '/images/og-dadapayu.jpg',
-  canonicalUrl = Astro.url.href,
+  ogImage = '/images/dadapayu-landscape.jpg',
+  canonicalUrl = new URL(Astro.url.pathname, SITE_URL).href,
+  noindex = false,
 } = Astro.props;
 
 const currentPath = Astro.url.pathname;
+const absoluteOgImage = new URL(ogImage, SITE_URL).href;
+const organizationSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  name: 'Katalog UMKM Dadapayu',
+  url: SITE_URL,
+  logo: new URL('/images/logo-dadapayu.png', SITE_URL).href,
+  address: {
+    '@type': 'PostalAddress',
+    addressLocality: 'Dadapayu, Semanu',
+    addressRegion: 'Gunungkidul, D.I. Yogyakarta',
+    postalCode: '55893',
+    addressCountry: 'ID',
+  },
+};
+const websiteSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: 'Katalog Digital UMKM Dadapayu',
+  url: SITE_URL,
+  inLanguage: 'id-ID',
+  potentialAction: {
+    '@type': 'SearchAction',
+    target: `${SITE_URL}/katalog?q={search_term_string}`,
+    'query-input': 'required name=search_term_string',
+  },
+};
 ---
 
 <!doctype html>
@@ -37,14 +67,15 @@ const currentPath = Astro.url.pathname;
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonicalUrl} />
-    <meta name="robots" content="index, follow" />
+    <meta name="robots" content={noindex ? 'noindex, follow' : 'index, follow'} />
 
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />
     <meta property="og:url" content={canonicalUrl} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta property="og:image" content={ogImage} />
+    <meta property="og:image" content={absoluteOgImage} />
+    <meta property="og:image:alt" content={title} />
     <meta property="og:locale" content="id_ID" />
     <meta property="og:site_name" content="Katalog UMKM Dadapayu" />
 
@@ -53,7 +84,10 @@ const currentPath = Astro.url.pathname;
     <meta name="twitter:url" content={canonicalUrl} />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
-    <meta name="twitter:image" content={ogImage} />
+    <meta name="twitter:image" content={absoluteOgImage} />
+
+    <script type="application/ld+json" set:html={JSON.stringify(organizationSchema)} />
+    <script type="application/ld+json" set:html={JSON.stringify(websiteSchema)} />
 
     <!-- Theme Color -->
     <meta name="theme-color" content="#122e23" />
