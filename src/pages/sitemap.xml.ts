@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { fetchCategories } from '../lib/services/categoryService';
 import { fetchPublishedUMKM } from '../lib/services/umkmService';
+import { fetchPublishedPadukuhan } from '../lib/services/padukuhanPublic';
 
 const SITE_URL = 'https://umkm-dadapayu.pages.dev';
 const xmlEscape = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
@@ -14,8 +15,9 @@ export const GET: APIRoute = async () => {
   const siteUrl = SITE_URL;
   let categories;
   let umkmList;
+  let padukuhanList;
   try {
-    [categories, umkmList] = await Promise.all([fetchCategories(), fetchPublishedUMKM()]);
+    [categories, umkmList, padukuhanList] = await Promise.all([fetchCategories(), fetchPublishedUMKM(), fetchPublishedPadukuhan()]);
   } catch (error) {
     console.error('[Sitemap] Firestore catalog request failed:', error);
     return new Response('Sitemap tidak dapat dimuat karena Firestore tidak tersedia.', {
@@ -45,7 +47,14 @@ export const GET: APIRoute = async () => {
     lastmod: safeLastmod(umkm.updatedAt),
   }));
 
-  const allUrls = [...staticRoutes, ...categoryRoutes, ...umkmRoutes];
+  const padukuhanRoutes = padukuhanList.map((item) => ({
+    loc: `${siteUrl}/padukuhan/${encodeURIComponent(item.id)}`,
+    changefreq: 'weekly',
+    priority: '0.75',
+    lastmod: safeLastmod(item.updatedAt),
+  }));
+
+  const allUrls = [...staticRoutes, ...categoryRoutes, ...umkmRoutes, ...padukuhanRoutes];
 
   const sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">

@@ -79,6 +79,7 @@ import Layout from '../layouts/Layout.astro';
       }
       if (!html) html = '<div class="rounded-xl bg-amber-50 p-5 text-sm text-amber-900"><strong>Data belum tersedia</strong><p class="mt-1">Belum ada informasi yang dipublikasikan.</p></div>';
       else if (record.period || record.verifiedAt) html += `<p class="border-t border-gray-200 pt-4 text-xs text-gray-500">${record.period ? `Periode data: ${escape(record.period)}` : ''}${record.period && record.verifiedAt ? ' · ' : ''}${record.verifiedAt ? `Diperiksa ${new Date(record.verifiedAt).toLocaleDateString('id-ID')}` : ''}</p>`;
+      if (record.status === 'published') html += `<a href="/padukuhan/${encodeURIComponent(record.id)}" class="mt-4 inline-flex min-h-10 items-center rounded-full bg-village-900 px-4 text-sm font-semibold text-white">Buka halaman Padukuhan ${escape(record.name)}</a>`;
       target.innerHTML = html;
     }
     async function load(id?: string) {
