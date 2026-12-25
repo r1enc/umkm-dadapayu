@@ -11,7 +11,7 @@ export function createWhatsAppLink(phoneNumber: string, umkmName: string, produc
   let cleaned = phoneNumber.replace(/\D/g, '');
   if (cleaned.startsWith('0')) cleaned = `62${cleaned.substring(1)}`;
 
-  let message = `Halo ${umkmName}, saya melihat usaha Anda di Katalog Digital UMKM Desa Dadapayu.`;
+  let message = `Halo ${umkmName}, saya melihat usaha Anda di Katalog Digital UMKM Dadapayu.`;
   message += productName
     ? ` Saya tertarik dengan produk: "${productName}". Apakah produk ini masih tersedia?`
     : ' Boleh saya bertanya informasi lebih lanjut mengenai produk/layanan Anda?';

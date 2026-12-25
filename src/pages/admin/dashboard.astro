@@ -26,7 +26,7 @@ const totalAll = allUMKM.length;
 ---
 
 <AdminLayout title="Ringkasan Usaha Desa" activeNav="dashboard">
-  <div class="space-y-8">
+  <div class="min-w-0 space-y-6 sm:space-y-8">
     
     <!-- Header Dashboard & Tombol Aksi Cepat -->
     <div class="page-intro-panel flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-3xl p-5 sm:p-7">
@@ -55,63 +55,38 @@ const totalAll = allUMKM.length;
     {dashboardError && <div class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="alert">{dashboardError}</div>}
 
     <!-- 4 Kartu Statistik Sederhana (Tanpa Grafik Rumit) -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
       
       <!-- Total Seluruh UMKM -->
-      <div class="bg-white rounded-2xl p-5 border border-gray-200 shadow-2xs space-y-2">
-        <span class="text-xs font-bold uppercase tracking-wider text-gray-500">Total Terdaftar</span>
-        <div class="flex items-baseline justify-between">
-          <span id="stat-total" class="text-3xl font-black text-gray-900">{totalAll}</span>
-          <span class="text-xs text-gray-400 font-medium">Unit Usaha</span>
+      <div class="min-w-0 rounded-xl border border-gray-200 bg-white p-3 sm:rounded-2xl sm:p-4">
+        <div class="flex items-baseline justify-between gap-2">
+          <span class="text-xs font-semibold text-gray-600">Terdaftar</span>
+          <span id="stat-total" class="text-2xl font-bold tabular-nums text-gray-900 sm:text-3xl">{totalAll}</span>
         </div>
-        <p class="text-[11px] text-gray-500 pt-1 border-t border-gray-100">
-          Seluruh profil yang masuk ke sistem
-        </p>
       </div>
 
       <!-- Terbit (Tayang di Publik) -->
-      <div class="rounded-2xl p-5 border border-emerald-200 bg-emerald-50/60 shadow-2xs space-y-2">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-bold uppercase tracking-wider text-emerald-800">Sudah Terbit</span>
-          <span class="h-2.5 w-2.5 rounded-full bg-emerald-500"></span>
+      <div class="min-w-0 rounded-xl border border-gray-200 bg-white p-3 sm:rounded-2xl sm:p-4">
+        <div class="flex items-baseline justify-between gap-2">
+          <span class="text-xs font-semibold text-gray-600">Tayang</span>
+          <span id="stat-published" class="text-2xl font-bold tabular-nums text-gray-900 sm:text-3xl">{totalPublished}</span>
         </div>
-        <div class="flex items-baseline justify-between">
-          <span id="stat-published" class="text-3xl font-black text-emerald-900">{totalPublished}</span>
-          <span class="text-xs text-emerald-700 font-medium">Tayang</span>
-        </div>
-        <p class="text-[11px] text-emerald-700 pt-1 border-t border-emerald-100">
-          Dapat dilihat seluruh pengunjung
-        </p>
       </div>
 
       <!-- Konsep / Draft -->
-      <div class="rounded-2xl p-5 border border-amber-200 bg-amber-50/70 shadow-2xs space-y-2">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-bold uppercase tracking-wider text-amber-800">Masih Konsep</span>
-          <span class="h-2.5 w-2.5 rounded-full bg-amber-500"></span>
+      <div class="min-w-0 rounded-xl border border-gray-200 bg-white p-3 sm:rounded-2xl sm:p-4">
+        <div class="flex items-baseline justify-between gap-2">
+          <span class="text-xs font-semibold text-gray-600">Konsep</span>
+          <span id="stat-draft" class="text-2xl font-bold tabular-nums text-gray-900 sm:text-3xl">{totalDraft}</span>
         </div>
-        <div class="flex items-baseline justify-between">
-          <span id="stat-draft" class="text-3xl font-black text-amber-900">{totalDraft}</span>
-          <span class="text-xs text-amber-700 font-medium">Draft</span>
-        </div>
-        <p class="text-[11px] text-amber-700 pt-1 border-t border-amber-100">
-          Belum dipublikasikan ke website
-        </p>
       </div>
 
       <!-- Disembunyikan -->
-      <div class="bg-white rounded-2xl p-5 border border-gray-200 shadow-2xs space-y-2">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-bold uppercase tracking-wider text-gray-600">Disembunyikan</span>
-          <span class="h-2.5 w-2.5 rounded-full bg-gray-400"></span>
+      <div class="min-w-0 rounded-xl border border-gray-200 bg-white p-3 sm:rounded-2xl sm:p-4">
+        <div class="flex items-baseline justify-between gap-2">
+          <span class="text-xs font-semibold text-gray-600">Arsip</span>
+          <span id="stat-hidden" class="text-2xl font-bold tabular-nums text-gray-900 sm:text-3xl">{totalHidden}</span>
         </div>
-        <div class="flex items-baseline justify-between">
-          <span id="stat-hidden" class="text-3xl font-black text-gray-700">{totalHidden}</span>
-          <span class="text-xs text-gray-500 font-medium">Arsip</span>
-        </div>
-        <p class="text-[11px] text-gray-500 pt-1 border-t border-gray-100">
-          Sementara tidak ditampilkan
-        </p>
       </div>
 
     </div>
